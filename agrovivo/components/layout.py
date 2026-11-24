@@ -5,6 +5,7 @@ from sqlmodel import Session, func, select
 from ..db import engine
 from .estilo import TEMA, estilo_global, etiqueta_sql, marca
 from ..models import Alert, Parcel
+from ..state.sesion import SesionState
 
 ENLACES = [("Panel", "/", "layout-dashboard"), ("Histórico", "/historico", "chart-line"), ("Parcelas", "/parcelas", "sprout"), ("Dibujar parcela", "/mapa", "map-pin"),
            ("Alertas", "/alertas", "bell"), ("Riego inteligente", "/inteligencia", "droplets"), ("Ajustes", "/ajustes", "settings")]
@@ -50,6 +51,15 @@ def _menu() -> rx.Component:
         rx.spacer(),
         rx.text("Parcela activa", size="1", color="var(--gray-10)"),
         rx.select(AjustesState.opciones, value=AjustesState.parcela_visible, on_change=AjustesState.elegir_parcela, width="100%"),
+        rx.hstack(
+            rx.icon("circle-user-round", size=18),
+            rx.vstack(rx.text(SesionState.usuario, size="2", weight="bold"),
+                      rx.text(rx.cond(SesionState.es_agricultor, "puede editar", "solo consulta"), size="1", class_name="agro-consulta"),
+                      spacing="0"),
+            rx.spacer(),
+            rx.button(rx.icon("log-out", size=16), "Salir", variant="soft", size="2", on_click=SesionState.salir),
+            width="100%", align="center", padding_top="0.6em", border_top="var(--agro-borde)", margin_top="0.4em",
+        ),
         height="100%", width="100%", spacing="1", align="start",
     )
 
@@ -57,25 +67,30 @@ def _menu() -> rx.Component:
 def pagina(*contenido: rx.Component) -> rx.Component:
     return rx.theme(
         estilo_global(),
-        rx.box(
-            # Escritorio: barra lateral fija
-            rx.box(_menu(), display=["none", "none", "block"], position="fixed", top="0", left="0", bottom="0", width="250px",
-                   padding="1.2em", background="var(--agro-papel)", border_right="var(--agro-borde)"),
-            # Móvil: barra superior con menú hamburguesa
-            rx.hstack(
-                rx.drawer.root(
-                    rx.drawer.trigger(rx.icon_button(rx.icon("menu"), variant="soft", aria_label="Abrir menú")),
-                    rx.drawer.overlay(),
-                    rx.drawer.portal(rx.drawer.content(rx.box(_menu(), padding="1.2em", height="100%"), width="280px", height="100%")),
-                    direction="left",
+        # Sin sesión no se pinta la página: solo un spinner mientras comprueba el token o manda a /login
+        rx.cond(
+            SesionState.logueado,
+            rx.box(
+                # Escritorio: barra lateral fija
+                rx.box(_menu(), display=["none", "none", "block"], position="fixed", top="0", left="0", bottom="0", width="250px",
+                       padding="1.2em", background="var(--agro-papel)", border_right="var(--agro-borde)"),
+                # Móvil: barra superior con menú hamburguesa
+                rx.hstack(
+                    rx.drawer.root(
+                        rx.drawer.trigger(rx.icon_button(rx.icon("menu"), variant="soft", aria_label="Abrir menú")),
+                        rx.drawer.overlay(),
+                        rx.drawer.portal(rx.drawer.content(rx.box(_menu(), padding="1.2em", height="100%"), width="280px", height="100%")),
+                        direction="left",
+                    ),
+                    marca("5"),
+                    display=["flex", "flex", "none"], align="center", padding="0.8em", border_bottom="1px solid var(--gray-5)",
+                    position="sticky", top="0", z_index="5", background="var(--color-background)",
                 ),
-                marca("5"),
-                display=["flex", "flex", "none"], align="center", padding="0.8em", border_bottom="1px solid var(--gray-5)",
-                position="sticky", top="0", z_index="5", background="var(--color-background)",
+                rx.box(rx.vstack(*contenido, spacing="4", width="100%", max_width="1100px"), padding=["1em", "1.5em", "2em"],
+                       margin_left=["0", "0", "250px"]),
+                on_mount=AjustesState.cargar, min_height="100vh",
             ),
-            rx.box(rx.vstack(*contenido, spacing="4", width="100%", max_width="1100px"), padding=["1em", "1.5em", "2em"],
-                   margin_left=["0", "0", "250px"]),
-            on_mount=AjustesState.cargar, min_height="100vh",
+            rx.center(rx.spinner(size="3"), min_height="100vh", on_mount=SesionState.comprobar),
         ),
         has_background=True, **TEMA,  # estilo fijo del equipo (docs/estilo.md)
     )
