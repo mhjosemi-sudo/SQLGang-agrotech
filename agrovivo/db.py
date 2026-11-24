@@ -8,7 +8,7 @@ from sqlmodel import Session, SQLModel, create_engine, select
 from .models import Parcel, Sensor, User
 
 DB_URL = os.getenv("AGROVIVO_DB", "sqlite:///agrovivo.db")
-engine = create_engine(DB_URL, connect_args={"check_same_thread": False})
+engine = create_engine(DB_URL, connect_args={"check_same_thread": False} if DB_URL.startswith("sqlite") else {})  # AGROVIVO_DB admite PostgreSQL
 
 TIPOS = {  # tipo -> (unidad, mínimo, máximo)
     "temperature": ("°C", 5, 38),
@@ -32,6 +32,10 @@ def check_password(password: str, stored: str) -> bool:
 def init_db() -> None:
     """Crea tablas y, si está vacía, parcelas/sensores/usuarios de demo."""
     SQLModel.metadata.create_all(engine)
+    # shortcut: solo añade índices que falten en BBDD antiguas; columnas nuevas exigirían Alembic
+    for t in SQLModel.metadata.tables.values():
+        for ix in t.indexes:
+            ix.create(engine, checkfirst=True)
     with Session(engine) as s:
         if s.exec(select(Parcel)).first():
             return

@@ -1,6 +1,7 @@
 """Modelo de datos (parte A). Cambiar tablas = cambiar docs/contrato.md con OK de los 4."""
 from datetime import datetime, timezone
 
+from sqlalchemy import Index
 from sqlmodel import Field, SQLModel
 
 
@@ -35,6 +36,8 @@ class Sensor(SQLModel, table=True):
 
 
 class Reading(SQLModel, table=True):
+    __table_args__ = (Index("ix_reading_sensor_ts", "sensor_id", "timestamp"),)  # histórico por rango
+
     id: int | None = Field(default=None, primary_key=True)
     sensor_id: int = Field(foreign_key="sensor.id", index=True)
     timestamp: datetime = Field(default_factory=ahora, index=True)
