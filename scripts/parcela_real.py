@@ -6,6 +6,7 @@ Temperatura, humedad y radiación vienen de la estación/modelo más cercano; la
 (capa 3-9 cm, m³/m³) expresada como % de saturación (0,5 m³/m³ = 100 %). Las coordenadas son aproximadas.
 """
 import argparse
+import json
 import secrets
 import sys
 import time
@@ -18,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sqlmodel import Session, select  # noqa: E402
 
 from agrovivo.db import TIPOS, engine, init_db  # noqa: E402
-from agrovivo.models import Parcel, Sensor  # noqa: E402
+from agrovivo.models import Parcel, ParcelShape, Sensor  # noqa: E402
 
 NOMBRE, CULTIVO, LAT, LON = "Finca real Motril (real)", "Aguacate", 36.7430, -3.5190
 LUX_POR_WM2 = 120  # radiación solar -> luz, conversión habitual
@@ -45,6 +46,8 @@ def sensores_de_la_finca() -> list[Sensor]:
             p = Parcel(name=NOMBRE, crop=CULTIVO, lat=LAT, lon=LON, area_m2=10000)
             s.add(p)
             s.flush()
+            d = 0.0006  # ~65 m: contorno aproximado de 1 ha para dibujarla en /mapa
+            s.add(ParcelShape(parcel_id=p.id, points=json.dumps([[LAT - d, LON - d], [LAT - d, LON + d], [LAT + d, LON + d], [LAT + d, LON - d]])))
             for tipo, (unidad, mn, mx) in TIPOS.items():
                 s.add(Sensor(parcel_id=p.id, type=tipo, unit=unidad, min_value=mn, max_value=mx, api_key=secrets.token_urlsafe(12)))
             s.commit()
