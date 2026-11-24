@@ -51,3 +51,9 @@ class Alert(SQLModel, table=True):
     value: float
     message: str
     resolved: bool = False
+
+
+class ParcelShape(SQLModel, table=True):
+    """Contorno dibujado de una parcela: lista JSON [[lat, lon], ...] (tabla aparte para no tocar Parcel)."""
+    parcel_id: int = Field(foreign_key="parcel.id", primary_key=True)
+    points: str
