@@ -32,6 +32,7 @@ class SesionState(rx.State):
     usuario: str = ""
     rol: str = ""
     error: str = ""
+    mostrar_clave: bool = False
 
     @rx.var
     def logueado(self) -> bool:
@@ -48,7 +49,12 @@ class SesionState(rx.State):
             self.error = "Usuario o contraseña incorrectos"
             return rx.set_value("clave", "")
         self.usuario, self.rol, self.error = sesion["username"], sesion["role"], ""
+        self.mostrar_clave = False
         return rx.redirect("/")
+
+    @rx.event
+    def alternar_clave(self):
+        self.mostrar_clave = not self.mostrar_clave
 
     @rx.event
     def salir(self):
@@ -61,12 +67,30 @@ class SesionState(rx.State):
             return rx.redirect("/")
 
 
-def campo(etiqueta: str, nombre: str, **props) -> rx.Component:
+def campo(etiqueta: str, nombre: str, *hijos, **props) -> rx.Component:
     return rx.vstack(
         rx.text(etiqueta, as_="label", html_for=nombre, size="2", weight="medium"),
-        rx.input(id=nombre, name=nombre, required=True, size="3", width="100%", **props),  # el id sirve también de ref para rx.set_value
+        rx.input(*hijos, id=nombre, name=nombre, required=True, size="3", width="100%", **props),  # el id sirve también de ref para rx.set_value
         spacing="1",
         width="100%",
+    )
+
+
+def boton_ver_clave() -> rx.Component:
+    """Ojo dentro del campo de contraseña para mostrarla u ocultarla."""
+    texto = rx.cond(SesionState.mostrar_clave, "Ocultar contraseña", "Mostrar contraseña")
+    return rx.input.slot(
+        rx.icon_button(
+            rx.cond(SesionState.mostrar_clave, rx.icon("eye-off", size=18), rx.icon("eye", size=18)),
+            type="button",  # dentro del formulario: que no lo envíe
+            variant="ghost",
+            color_scheme="gray",
+            on_click=SesionState.alternar_clave,
+            aria_label=texto,
+            aria_pressed=SesionState.mostrar_clave,
+            title=texto,
+        ),
+        side="right",
     )
 
 
@@ -79,7 +103,13 @@ def login() -> rx.Component:
                     rx.heading("🌱 Agrovivo", size="7"),
                     rx.text("Entra para ver tus parcelas", color="var(--gray-11)"),
                     campo("Usuario", "usuario", placeholder="agricultor", auto_complete="username", auto_focus=True),
-                    campo("Contraseña", "clave", type="password", auto_complete="current-password"),
+                    campo(
+                        "Contraseña",
+                        "clave",
+                        boton_ver_clave(),
+                        type=rx.cond(SesionState.mostrar_clave, "text", "password"),
+                        auto_complete="current-password",
+                    ),
                     rx.cond(
                         SesionState.error != "",
                         rx.callout(SesionState.error, icon="triangle_alert", color_scheme="red", role="alert", width="100%"),
