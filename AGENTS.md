@@ -6,7 +6,7 @@ Los humanos son estudiantes de FP y usan la IA para casi todo. Habla español, c
 ## Al empezar cada sesión
 1. Pregunta qué parte eres si no te lo han dicho: **A, B, C o D**. No adivines.
 2. `git pull`. Lee `docs/contrato.md`, tu `docs/PLAN-<letra>.md` y, si tocas interfaz, `docs/estilo.md`.
-3. Trabaja en una rama `feat/<letra>-<tema>`. **Nunca en `main`.**
+3. Trabaja en una rama `feat/<letra>-<tema>` sacada de `main` recién actualizado. **Nunca en `main`.**
 4. Ejecuta `python -m pytest` antes de dar algo por terminado.
 
 ## Reparto: solo editas TUS archivos
@@ -40,7 +40,8 @@ Todo arranca con `python -m reflex run` y datos de `scripts/simulador.py`. Cada 
 - Lógica con ramas (alertas, riego, validación) lleva test `pytest`.
 - Código claro, comentario solo donde la lógica no sea obvia.
 - Cada parte actualiza su sección de `README.md` y `docs/arquitectura.md` (máx. 2 páginas en total).
-- Git: commits pequeños y descriptivos en español, un tema por rama, PR con qué cambia y cómo probarlo. **Otra persona aprueba cada PR.**
+- Git: commits pequeños y descriptivos en español, un tema por rama, PR con qué cambia y cómo probarlo.
+- **Sin bloqueos** (lo deciden los líderes): no se espera a que nadie revise a mano. La revisión la hace la IA (tests en verde + `/code-review`) y el autor fusiona su PR a `main` en cuanto pasa. Si `main` cambió, actualiza tu rama con él antes de fusionar. PRs pequeños y frecuentes, para que choquen poco.
 
 ## Seguridad y límites (innegociables)
 - **Nunca** subas secretos (tokens, contraseñas, claves). Van en `.env` (ignorado); en el repo solo `.env.example`. Los usuarios `agricultor`/`tecnico` son solo de demostración.
