@@ -28,8 +28,9 @@ COLORES_SENSOR = {
     "luminosidad": "#f0b13e",
 }
 
-# Se pasa tal cual a rx.theme(...). La web es clara siempre: se usa en el campo, a pleno sol.
-TEMA = {"appearance": "light", "accent_color": "blue", "gray_color": "sand", "radius": "large"}
+# Se pasa tal cual a rx.theme(...). La web es clara siempre (se usa en el campo, a pleno sol):
+# la clase "light" la fuerza aunque el sistema esté en modo oscuro (Reflex ignora appearance aquí).
+TEMA = {"class_name": "light", "accent_color": "blue", "gray_color": "sand", "radius": "large"}
 
 LETRA = "'Bricolage Grotesque', system-ui, sans-serif"
 LETRA_CODIGO = "'JetBrains Mono', ui-monospace, monospace"
