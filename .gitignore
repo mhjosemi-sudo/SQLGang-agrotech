@@ -1,0 +1,11 @@
+assets/external/
+.states
+.web
+*.py[cod]
+__pycache__/
+.web/
+.states/
+*.db
+.env
+.venv/
+uploaded_files/

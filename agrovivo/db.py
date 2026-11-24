@@ -1,0 +1,50 @@
+"""Conexión SQLite, creación de tablas y datos de ejemplo (parte A)."""
+import hashlib
+import os
+import secrets
+
+from sqlmodel import Session, SQLModel, create_engine, select
+
+from .models import Parcel, Sensor, User
+
+DB_URL = os.getenv("AGROVIVO_DB", "sqlite:///agrovivo.db")
+engine = create_engine(DB_URL, connect_args={"check_same_thread": False})
+
+TIPOS = {  # tipo -> (unidad, mínimo, máximo)
+    "temperature": ("°C", 5, 38),
+    "air_humidity": ("%", 30, 90),
+    "soil_moisture": ("%", 25, 80),
+    "light": ("lx", None, None),
+}
+
+
+def hash_password(password: str) -> str:
+    salt = secrets.token_hex(8)
+    h = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 100_000).hex()
+    return f"{salt}${h}"
+
+
+def check_password(password: str, stored: str) -> bool:
+    salt, h = stored.split("$")
+    return secrets.compare_digest(hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 100_000).hex(), h)
+
+
+def init_db() -> None:
+    """Crea tablas y, si está vacía, parcelas/sensores/usuarios de demo."""
+    SQLModel.metadata.create_all(engine)
+    with Session(engine) as s:
+        if s.exec(select(Parcel)).first():
+            return
+        s.add(User(username="agricultor", password_hash=hash_password("agro1234"), role="agricultor"))
+        s.add(User(username="tecnico", password_hash=hash_password("tec1234"), role="tecnico"))
+        for nombre, cultivo, lat, lon in [
+            ("Aguacates Norte", "Aguacate", 36.752, -3.521),
+            ("Tomates Invernadero", "Tomate", 36.744, -3.515),
+            ("Chirimoyos Sur", "Chirimoya", 36.738, -3.53),
+        ]:
+            p = Parcel(name=nombre, crop=cultivo, lat=lat, lon=lon)
+            s.add(p)
+            s.flush()
+            for tipo, (unidad, mn, mx) in TIPOS.items():
+                s.add(Sensor(parcel_id=p.id, type=tipo, unit=unidad, min_value=mn, max_value=mx, api_key=secrets.token_urlsafe(12)))
+        s.commit()
