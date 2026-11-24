@@ -5,7 +5,7 @@ Los humanos son estudiantes de FP y usan la IA para casi todo. Habla español, c
 
 ## Al empezar cada sesión
 1. Pregunta qué parte eres si no te lo han dicho: **A, B, C o D**. No adivines.
-2. `git pull`. Lee `docs/contrato.md` y tu `docs/PLAN-<letra>.md`.
+2. `git pull`. Lee `docs/contrato.md`, tu `docs/PLAN-<letra>.md` y, si tocas interfaz, `docs/estilo.md`.
 3. Trabaja en una rama `feat/<letra>-<tema>`. **Nunca en `main`.**
 4. Ejecuta `python -m pytest` antes de dar algo por terminado.
 
@@ -14,7 +14,7 @@ Los humanos son estudiantes de FP y usan la IA para casi todo. Habla español, c
 |---|---|---|
 | **A** Núcleo | BBDD, API REST, login y roles | `agrovivo/models.py`, `db.py`, `api.py`, `state/datos.py`, `tests/test_api.py` |
 | **B** Panel | Tiempo real y gráficos | `agrovivo/pages/dashboard.py`, `pages/historico.py`, `components/charts.py` |
-| **C** Gestión | CRUD, alertas, login UI, diseño/responsive | `agrovivo/pages/parcelas.py`, `pages/alertas.py`, `pages/login.py`, `components/layout.py`, `services/alertas.py` |
+| **C** Gestión | CRUD, alertas, login UI, diseño/responsive | `agrovivo/pages/parcelas.py`, `pages/alertas.py`, `pages/login.py`, `components/layout.py`, `components/estilo.py`, `services/alertas.py`, `docs/estilo.md` |
 | **D** Sensores y extras | Simulador, ESP32, riego, Telegram, exportar, PWA, despliegue | `scripts/`, `firmware/`, `pages/inteligencia.py`, `services/riego.py`, `services/telegram.py`, `services/export.py`, `Dockerfile`, `assets/` |
 
 - Ajeno = no se toca. Si necesitas algo, pídeselo a su dueño por una issue o un mensaje.
@@ -29,6 +29,11 @@ Todo arranca con `python -m reflex run` y datos de `scripts/simulador.py`. Cada 
 - Pregunta una sola vez y concreto si falta algo que solo ella sabe (hardware, claves).
 - No inventes resultados ni APIs de Reflex. Reflex 0.10 cambia: no hay `set_<var>` automáticos (defínelos), usa `@rx.event`, `rx.foreach` necesita tipos (TypedDict) en datos anidados. Si dudas, ejecuta y mira el error real.
 - Si algo falla, di el error real. No lo marques como terminado.
+
+## Estilo (obligatorio, lo deciden los líderes)
+- Toda interfaz sigue `docs/estilo.md` y usa las piezas y colores de `agrovivo/components/estilo.py` (`marca()`, `tarjeta()`, `numero()`, `estado()`, `COLORES`...).
+- Nada de colores `#hex` sueltos ni letras propias en las páginas. Si falta algo, se pide a C para añadirlo a `estilo.py`.
+- La marca de la web es «SQL Gang» (`marca()`). La imagen del logo del equipo no va en la web.
 
 ## Calidad (baremo del reto: funcionalidad 40 · código 15 · interfaz 15 · docs 10 · git 10 · extras 10)
 - Interfaz usable en móvil (375 px), tablet y PC. Estados vacío y de error. No indicar nada solo con color.
