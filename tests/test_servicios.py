@@ -37,3 +37,8 @@ def test_alertas_severidad_y_sin_repetir():
         s.add(x2)
         s.commit()
         assert severidad(evaluar(s, x2, 2).message) == "critica"
+
+
+def test_export_csv_tiene_cabecera():
+    from agrovivo.services.export import csv_historico
+    assert csv_historico().splitlines()[0] == "parcela,sensor,unidad,fecha_utc,valor"
