@@ -8,7 +8,7 @@ from sqlmodel import Session, SQLModel, create_engine, select
 from .models import Parcel, Sensor, User
 
 DB_URL = os.getenv("AGROVIVO_DB", "sqlite:///agrovivo.db")
-engine = create_engine(DB_URL, connect_args={"check_same_thread": False})
+engine = create_engine(DB_URL, connect_args={"check_same_thread": False} if DB_URL.startswith("sqlite") else {})  # AGROVIVO_DB admite PostgreSQL
 
 TIPOS = {  # tipo -> (unidad, mínimo, máximo)
     "temperature": ("°C", 5, 38),

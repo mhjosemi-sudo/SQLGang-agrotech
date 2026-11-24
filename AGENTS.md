@@ -12,7 +12,7 @@ Los humanos son estudiantes de FP y usan la IA para casi todo. Habla español, c
 ## Reparto: solo editas TUS archivos
 | Parte | Qué | Archivos propios |
 |---|---|---|
-| **A** Núcleo | BBDD, API REST, login y roles | `agrovivo/models.py`, `db.py`, `api.py`, `state/datos.py`, `tests/test_api.py` |
+| **A** Núcleo | BBDD, API REST, login y roles | `agrovivo/models.py`, `db.py`, `api.py`, `auth.py`, `state/datos.py`, `tests/test_api.py` |
 | **B** Panel | Tiempo real y gráficos | `agrovivo/pages/dashboard.py`, `pages/historico.py`, `components/charts.py` |
 | **C** Gestión | CRUD, alertas, login UI, diseño/responsive | `agrovivo/pages/parcelas.py`, `pages/alertas.py`, `pages/login.py`, `components/layout.py`, `services/alertas.py` |
 | **D** Sensores y extras | Simulador, ESP32, riego, Telegram, exportar, PWA, despliegue | `scripts/`, `firmware/`, `pages/inteligencia.py`, `services/riego.py`, `services/telegram.py`, `services/export.py`, `Dockerfile`, `assets/` |
