@@ -21,7 +21,7 @@ from sqlmodel import Session, select  # noqa: E402
 from agrovivo.db import TIPOS, engine, init_db  # noqa: E402
 from agrovivo.models import Parcel, ParcelShape, Sensor  # noqa: E402
 
-NOMBRE, CULTIVO, LAT, LON = "Finca real Motril (real)", "Aguacate", 36.7430, -3.5190
+NOMBRE, CULTIVO, LAT, LON = "Finca real Motril (real)", "Aguacate", 36.7330, -3.5450
 LUX_POR_WM2 = 120  # radiación solar -> luz, conversión habitual
 
 

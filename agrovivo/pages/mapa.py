@@ -12,8 +12,7 @@ from ..models import Parcel, ParcelShape, Sensor
 
 JS = """
 (function () {
-  if (window.agroListo) return; window.agroListo = true;
-  window.__pts = []; var cola = [];
+  window.agroFormas = null;  // se vuelve a crear con el mapa nuevo
   function area(p) {
     if (p.length < 3) return 0; var k = Math.PI / 180, r = 6371000, la0 = p[0][0] * k, s = 0;
     var xy = p.map(function (q) { return [q[1] * k * r * Math.cos(la0), q[0] * k * r]; });
@@ -23,31 +22,61 @@ JS = """
   function iniciar() {
     var el = document.getElementById('mapa-dibujo');
     if (!window.L || !el || el._leaflet_id) return false;
-    var m = L.map(el).setView([36.743, -3.519], 16);
+    window.__pts = []; var rect = false, esq = null;
+    var m = L.map(el, {doubleClickZoom: false}).setView([36.743, -3.519], 16);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
       {maxZoom: 19, attribution: 'Imágenes © Esri'}).addTo(m);
-    var capa = L.layerGroup().addTo(m), guardadas = L.layerGroup().addTo(m);
-    function pintar() {
-      capa.clearLayers();
-      if (window.__pts.length > 2) L.polygon(window.__pts, {color: '#22c55e', fillOpacity: .35}).addTo(capa);
-      else if (window.__pts.length > 1) L.polyline(window.__pts, {color: '#22c55e'}).addTo(capa);
-      window.__pts.forEach(function (q) { L.circleMarker(q, {radius: 5, color: '#fff', fillColor: '#22c55e', fillOpacity: 1}).addTo(capa); });
+    var forma = L.layerGroup().addTo(m), marcas = L.layerGroup().addTo(m), guardadas = L.layerGroup().addTo(m);
+    function info() {
       var t = document.getElementById('mapa-info');
       if (t) t.textContent = window.__pts.length + ' puntos · ' + Math.round(area(window.__pts)).toLocaleString('es-ES') + ' m²';
     }
-    m.on('click', function (e) { window.__pts.push([+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)]); pintar(); });
+    function pintarForma() {
+      forma.clearLayers();
+      if (window.__pts.length > 2) L.polygon(window.__pts, {color: '#22c55e', fillOpacity: .35}).addTo(forma);
+      else if (window.__pts.length > 1) L.polyline(window.__pts, {color: '#22c55e'}).addTo(forma);
+      info();
+    }
+    function pintar() {  // puntos arrastrables; clic derecho o doble clic sobre un punto lo borra
+      marcas.clearLayers(); pintarForma();
+      window.__pts.forEach(function (q, i) {
+        var mk = L.marker(q, {draggable: true, icon: L.divIcon({className: '', iconSize: [16, 16], iconAnchor: [8, 8],
+          html: '<div style="width:16px;height:16px;border-radius:50%;background:#22c55e;border:2px solid #fff;box-shadow:0 0 3px #000"></div>'})}).addTo(marcas);
+        mk.on('drag', function (e) { window.__pts[i] = [+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)]; pintarForma(); });
+        var borrar = function () { window.__pts.splice(i, 1); pintar(); };
+        mk.on('contextmenu', borrar); mk.on('dblclick', borrar);
+      });
+    }
+    m.on('click', function (e) {
+      var p = [+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)];
+      if (rect) {  // modo rectángulo: dos esquinas opuestas
+        if (!esq) { esq = p; window.__pts = [p]; pintar(); return; }
+        window.__pts = [esq, [esq[0], p[1]], p, [p[0], esq[1]]]; esq = null; rect = false; ponerModo(); pintar(); return;
+      }
+      window.__pts.push(p); pintar();
+    });
+    function ponerModo() { var b = document.getElementById('mapa-rect'); if (b) b.textContent = rect ? 'Rectángulo: 2 clics…' : 'Rectángulo'; }
+    window.agroRect = function () { rect = !rect; esq = null; if (rect) { window.__pts = []; pintar(); } ponerModo(); };
     window.agroDeshacer = function () { window.__pts.pop(); pintar(); };
-    window.agroLimpiar = function () { window.__pts = []; pintar(); };
+    window.agroLimpiar = function () { window.__pts = []; esq = null; pintar(); };
+    window.agroBuscar = function () {
+      var q = (document.getElementById('mapa-buscar') || {}).value; if (!q) return;
+      fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q))
+        .then(function (r) { return r.json(); })
+        .then(function (j) { if (j.length) m.setView([+j[0].lat, +j[0].lon], 17); });
+    };
     window.agroFormas = function (fs) {
       guardadas.clearLayers();
-      fs.forEach(function (f) { L.polygon(f.pts, {color: '#f59e0b', fillOpacity: .2}).bindTooltip(f.name, {permanent: true, direction: 'center'}).addTo(guardadas); });
+      fs.forEach(function (f) { L.polygon(f.pts, {color: '#f59e0b', fillOpacity: .2, interactive: false}).bindTooltip(f.name, {permanent: true, direction: 'center'}).addTo(guardadas); });
       if (fs.length) m.fitBounds(L.featureGroup(fs.map(function (f) { return L.polygon(f.pts); })).getBounds().pad(.3));
     };
-    cola.forEach(function (f) { window.agroFormas(f); });
+    pintar();
+    if (window.__formas) window.agroFormas(window.__formas);
     return true;
   }
-  window.agroFormasCola = function (fs) { if (window.agroFormas) window.agroFormas(fs); else cola.push(fs); };
+  window.agroFormasCola = function (fs) { window.__formas = fs; if (window.agroFormas) window.agroFormas(fs); };
   var t = setInterval(function () { if (iniciar()) clearInterval(t); }, 300);
+  setTimeout(function () { clearInterval(t); }, 20000);
 })();
 """
 
@@ -112,7 +141,12 @@ def mapa() -> rx.Component:
         rx.el.link(rel="stylesheet", href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"),
         rx.script(src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"),
         rx.heading("Dibujar parcela", size="6", margin_bottom="0.3em"),
-        rx.text("Haz clic en cada esquina de la finca: al marcar 3 puntos aparece la figura y se calcula la superficie.", size="2", color="var(--gray-11)"),
+        rx.text("Clic en cada esquina: con 3 puntos aparece la figura y su superficie. Arrastra un punto para moverlo; clic derecho o doble clic sobre un punto lo borra.", size="2", color="var(--gray-11)"),
+        rx.hstack(
+            rx.el.input(id="mapa-buscar", placeholder="Buscar lugar (ej. Motril)", style={"flex": "1", "padding": "6px 10px", "borderRadius": "6px", "border": "1px solid var(--gray-6)", "background": "var(--gray-2)", "color": "var(--gray-12)"}),
+            rx.button("Buscar", variant="soft", on_click=rx.call_script("window.agroBuscar && window.agroBuscar()")),
+            rx.button("Rectángulo", id="mapa-rect", variant="soft", on_click=rx.call_script("window.agroRect && window.agroRect()")),
+            width="100%", margin_top="0.6em"),
         rx.box(id="mapa-dibujo", height="55vh", min_height="320px", width="100%", margin_y="0.8em", border_radius="10px",
                border="1px solid var(--gray-6)", overflow="hidden"),
         rx.hstack(
