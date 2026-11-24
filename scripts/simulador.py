@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sqlmodel import Session, select  # noqa: E402
 
 from agrovivo.db import engine  # noqa: E402
-from agrovivo.models import Sensor  # noqa: E402
+from agrovivo.models import Parcel, Sensor  # noqa: E402
 
 
 def valor(tipo: str, t: datetime, evento: str | None, ruido_k: float = 1.0) -> float | None:
@@ -105,7 +105,8 @@ def main() -> None:
     ap.add_argument("--riego-auto", action="store_true", help="el agricultor simulado riega cuando el suelo baja del 25%")
     a = ap.parse_args()
     with Session(engine) as s:
-        sensores = list(s.exec(select(Sensor)))
+        # las parcelas "(real)" se alimentan de datos reales (parcela_real.py), no del simulador
+        sensores = list(s.exec(select(Sensor).join(Parcel, Parcel.id == Sensor.parcel_id).where(~Parcel.name.endswith("(real)"))))
     ahora = datetime.now(timezone.utc)
     for i in range(a.historico * 48, 0, -1):
         t = ahora - timedelta(minutes=30 * i)
