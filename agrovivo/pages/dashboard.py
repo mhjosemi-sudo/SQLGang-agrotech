@@ -11,18 +11,27 @@ from ..state.datos import ParcelaFila, resumen_parcelas
 class PanelState(rx.State):
     parcelas: list[ParcelaFila] = []
     cargado: bool = False
+    _refrescando: bool = False
 
-    @rx.event
-    def cargar(self):
-        self.parcelas = resumen_parcelas()
-        self.cargado = True
+    # resumen_parcelas() consulta la BD y la previsión de lluvia: va en un hilo para no frenar al servidor.
+    @rx.event(background=True)
+    async def cargar(self):
+        datos = await asyncio.to_thread(resumen_parcelas)
+        async with self:
+            self.parcelas = datos
+            self.cargado = True
 
     @rx.event(background=True)
     async def refrescar(self):
+        async with self:  # volver al panel no arranca un segundo bucle
+            if self._refrescando:
+                return
+            self._refrescando = True
         while True:
             await asyncio.sleep(5)
+            datos = await asyncio.to_thread(resumen_parcelas)
             async with self:
-                self.parcelas = resumen_parcelas()
+                self.parcelas = datos
 
 
 def _color_barra(e) -> rx.Var:

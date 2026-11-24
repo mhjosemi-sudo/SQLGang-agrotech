@@ -98,10 +98,11 @@ def resumen_parcelas() -> list[ParcelaFila]:
                 dia = [y.value for y in s.exec(
                     select(Reading).where(Reading.sensor_id == x.id, Reading.timestamp >= datetime.now(timezone.utc) - timedelta(hours=24))
                     .order_by(col(Reading.timestamp)))]
-                resumen = f"mín {min(dia):.1f} · máx {max(dia):.1f} · media {sum(dia) / len(dia):.1f}" if dia else "sin datos hoy"
+                d = 0 if x.type == "light" else 1  # los lux van sin decimales
+                resumen = f"mín {min(dia):.{d}f} · máx {max(dia):.{d}f} · media {sum(dia) / len(dia):.{d}f}" if dia else "sin datos hoy"
                 sensores.append({
                     "id": x.id, "tipo": x.type, "nombre": ETIQUETAS.get(x.type, x.type),
-                    "valor": f"{r.value:.1f} {x.unit}" if r else "—", "cifra": f"{r.value:.1f}" if r else "—", "unidad": x.unit,
+                    "valor": f"{r.value:.{d}f} {x.unit}" if r else "—", "cifra": f"{r.value:.{d}f}" if r else "—", "unidad": x.unit,
                     "estado": estado_sensor(r.value if r else None, x.min_value, x.max_value, minutos),
                     "hace": hace_texto(minutos), "pct": porcentaje(x.type, r.value if r else None),
                     "resumen": resumen, "tendencia": tendencia(dia),

@@ -1,4 +1,4 @@
-"""Marco común de todas las páginas: menú lateral/hamburguesa, selector de parcela y personalización (parte C)."""
+"""Marco común de todas las páginas: menú lateral/hamburguesa y selector de parcela."""
 import reflex as rx
 from sqlmodel import Session, func, select
 
@@ -8,14 +8,11 @@ from ..models import Alert, Parcel
 
 ENLACES = [("Panel", "/", "layout-dashboard"), ("Histórico", "/historico", "chart-line"), ("Parcelas", "/parcelas", "sprout"), ("Dibujar parcela", "/mapa", "map-pin"),
            ("Alertas", "/alertas", "bell"), ("Riego inteligente", "/inteligencia", "droplets"), ("Ajustes", "/ajustes", "settings")]
-ACENTOS = ["green", "teal", "blue", "violet", "orange", "crimson"]
 TODAS = "Todas las parcelas"
 
 
 class AjustesState(rx.State):
     """Preferencias de la persona, guardadas en su navegador (sobreviven a recargas)."""
-    acento: str = rx.LocalStorage("green", name="agro_acento")
-    modo: str = rx.LocalStorage("light", name="agro_modo")
     parcela: str = rx.LocalStorage("", name="agro_parcela")  # nombre de la parcela elegida; "" = todas
     opciones: list[str] = []
     n_alertas: int = 0
@@ -30,13 +27,6 @@ class AjustesState(rx.State):
     def elegir_parcela(self, nombre: str):
         self.parcela = "" if nombre == TODAS else nombre
 
-    @rx.event
-    def set_acento(self, v: str):
-        self.acento = v
-
-    @rx.event
-    def alternar_modo(self):
-        self.modo = "dark" if self.modo == "light" else "light"
 
     @rx.var
     def parcela_visible(self) -> str:
@@ -60,9 +50,6 @@ def _menu() -> rx.Component:
         rx.spacer(),
         rx.text("Parcela activa", size="1", color="var(--gray-10)"),
         rx.select(AjustesState.opciones, value=AjustesState.parcela_visible, on_change=AjustesState.elegir_parcela, width="100%"),
-        rx.button(rx.cond(AjustesState.modo == "dark", rx.icon("sun", size=16), rx.icon("moon", size=16)),
-                  rx.cond(AjustesState.modo == "dark", "Modo claro", "Modo oscuro"),
-                  variant="soft", width="100%", on_click=AjustesState.alternar_modo),
         height="100%", width="100%", spacing="1", align="start",
     )
 
