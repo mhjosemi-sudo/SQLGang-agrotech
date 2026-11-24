@@ -10,7 +10,7 @@ from starlette.websockets import WebSocketDisconnect  # noqa: E402
 from agrovivo.api import api  # noqa: E402
 from agrovivo.auth import crear_token, leer_token  # noqa: E402
 from agrovivo.db import engine, init_db  # noqa: E402
-from agrovivo.models import Sensor  # noqa: E402
+from agrovivo.models import Alert, Sensor  # noqa: E402
 from agrovivo.services.riego import recomendar  # noqa: E402
 
 init_db()
@@ -45,6 +45,10 @@ def test_clave_incorrecta():
 
 def test_umbral_genera_alerta():
     x = sensor()
+    with Session(engine) as s:  # alertas abiertas de otros tests no deben tapar la nueva (no se repiten)
+        for a in s.exec(select(Alert)):
+            a.resolved = True
+        s.commit()
     r = c.post(f"/api/sensors/{x.id}/data", json={"value": 5}, headers={"X-API-Key": x.api_key})
     assert r.json()["alerta"]
 

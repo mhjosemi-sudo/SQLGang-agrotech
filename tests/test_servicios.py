@@ -1,0 +1,44 @@
+import os
+
+os.environ.setdefault("AGROVIVO_DB", "sqlite:///test_servicios.db")
+
+from sqlmodel import Session, SQLModel  # noqa: E402
+
+from agrovivo.db import engine  # noqa: E402
+from agrovivo.models import Sensor  # noqa: E402
+from agrovivo.services.alertas import evaluar, severidad  # noqa: E402
+from agrovivo.services.riego import recomendar  # noqa: E402
+
+
+def test_riego_por_humedad_y_lluvia():
+    assert recomendar(None, 20)["regar"] is False
+    assert recomendar(20, 35) == {"regar": True, "minutos": 30, "motivo": "Suelo muy seco (20%)"}
+    assert recomendar(35, 20)["minutos"] == 10
+    assert recomendar(60, 20)["regar"] is False
+    assert recomendar(20, 20, lluvia_mm=8)["regar"] is False  # va a llover
+    assert recomendar(20, 20, lluvia_mm=1)["regar"] is True
+
+
+def test_alertas_severidad_y_sin_repetir():
+    SQLModel.metadata.create_all(engine)  # sin borrar: la BBDD de prueba es compartida
+    with Session(engine) as s:
+        x = Sensor(parcel_id=1, type="soil_moisture", unit="%", api_key="k", min_value=25, max_value=80)
+        s.add(x)
+        s.commit()
+        assert evaluar(s, x, 50) is None
+        a = evaluar(s, x, 24)
+        assert a and severidad(a.message) == "aviso"
+        s.commit()
+        assert evaluar(s, x, 23) is None  # misma alerta abierta: no se repite
+        b = evaluar(s, x, 90)  # otro sentido (alto): sí
+        assert b and "alto" in b.message
+        s.commit()
+        x2 = Sensor(parcel_id=1, type="temperature", unit="°C", api_key="k2", min_value=5, max_value=38)
+        s.add(x2)
+        s.commit()
+        assert severidad(evaluar(s, x2, 2).message) == "critica"
+
+
+def test_export_csv_tiene_cabecera():
+    from agrovivo.services.export import csv_historico
+    assert csv_historico().splitlines()[0] == "parcela,sensor,unidad,fecha_utc,valor"

@@ -5,7 +5,7 @@ from sqlmodel import Session, col, select
 
 from ..db import engine
 from ..models import Alert, Parcel, Reading, Sensor
-from ..services.riego import recomendar
+from ..services.riego import lluvia_24h, recomendar
 
 ETIQUETAS = {"temperature": "Temperatura", "air_humidity": "Humedad aire", "soil_moisture": "Humedad suelo", "light": "Luz"}
 
@@ -36,7 +36,7 @@ def resumen_parcelas() -> list[ParcelaFila]:
                 valores[x.type] = r.value if r else None
                 texto = f"{r.value:.1f} {x.unit}" if r else "—"
                 sensores.append({"id": x.id, "nombre": ETIQUETAS.get(x.type, x.type), "valor": texto})
-            rec = recomendar(valores.get("soil_moisture"), valores.get("temperature"))
+            rec = recomendar(valores.get("soil_moisture"), valores.get("temperature"), lluvia_24h(p.lat, p.lon))
             out.append({"id": p.id, "name": p.name, "crop": p.crop, "sensores": sensores,
                         "riego": ("Regar " + str(rec["minutos"]) + " min" if rec["regar"] else "No regar"), "motivo": rec["motivo"]})
     return out

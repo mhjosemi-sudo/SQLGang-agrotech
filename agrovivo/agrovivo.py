@@ -3,7 +3,7 @@ import reflex as rx
 
 from .api import api
 from .db import init_db
-from .pages import alertas, dashboard, historico, inteligencia, parcelas  # noqa: F401  (registran sus rutas con @rx.page)
+from .pages import ajustes, alertas, dashboard, historico, inteligencia, parcelas  # noqa: F401  (registran sus rutas con @rx.page)
 
 init_db()
 app = rx.App(api_transformer=api)
