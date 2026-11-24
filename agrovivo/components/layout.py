@@ -1,20 +1,18 @@
-"""Marco común de todas las páginas: menú lateral/hamburguesa, selector de parcela y personalización (parte C)."""
+"""Marco común de todas las páginas: menú lateral/hamburguesa y selector de parcela."""
 import reflex as rx
 from sqlmodel import Session, func, select
 
 from ..db import engine
+from .estilo import TEMA, estilo_global, etiqueta_sql, marca
 from ..models import Alert, Parcel
 
 ENLACES = [("Panel", "/", "layout-dashboard"), ("Histórico", "/historico", "chart-line"), ("Parcelas", "/parcelas", "sprout"), ("Dibujar parcela", "/mapa", "map-pin"),
            ("Alertas", "/alertas", "bell"), ("Riego inteligente", "/inteligencia", "droplets"), ("Ajustes", "/ajustes", "settings")]
-ACENTOS = ["green", "teal", "blue", "violet", "orange", "crimson"]
 TODAS = "Todas las parcelas"
 
 
 class AjustesState(rx.State):
     """Preferencias de la persona, guardadas en su navegador (sobreviven a recargas)."""
-    acento: str = rx.LocalStorage("green", name="agro_acento")
-    modo: str = rx.LocalStorage("light", name="agro_modo")
     parcela: str = rx.LocalStorage("", name="agro_parcela")  # nombre de la parcela elegida; "" = todas
     opciones: list[str] = []
     n_alertas: int = 0
@@ -29,13 +27,6 @@ class AjustesState(rx.State):
     def elegir_parcela(self, nombre: str):
         self.parcela = "" if nombre == TODAS else nombre
 
-    @rx.event
-    def set_acento(self, v: str):
-        self.acento = v
-
-    @rx.event
-    def alternar_modo(self):
-        self.modo = "dark" if self.modo == "light" else "light"
 
     @rx.var
     def parcela_visible(self) -> str:
@@ -54,25 +45,22 @@ def _enlace(nombre: str, ruta: str, icono: str) -> rx.Component:
 
 def _menu() -> rx.Component:
     return rx.vstack(
-        rx.hstack(rx.box(rx.icon("leaf", size=20, color="white"), background="var(--accent-9)", padding="0.4em", border_radius="var(--radius-3)"),
-                  rx.heading("Agrovivo", size="5"), align="center", padding_bottom="1em"),
+        rx.vstack(marca("6"), etiqueta_sql("agrovivo"), spacing="1", padding_bottom="1em"),
         *[_enlace(*e) for e in ENLACES],
         rx.spacer(),
         rx.text("Parcela activa", size="1", color="var(--gray-10)"),
         rx.select(AjustesState.opciones, value=AjustesState.parcela_visible, on_change=AjustesState.elegir_parcela, width="100%"),
-        rx.button(rx.cond(AjustesState.modo == "dark", rx.icon("sun", size=16), rx.icon("moon", size=16)),
-                  rx.cond(AjustesState.modo == "dark", "Modo claro", "Modo oscuro"),
-                  variant="soft", width="100%", on_click=AjustesState.alternar_modo),
         height="100%", width="100%", spacing="1", align="start",
     )
 
 
 def pagina(*contenido: rx.Component) -> rx.Component:
     return rx.theme(
+        estilo_global(),
         rx.box(
             # Escritorio: barra lateral fija
             rx.box(_menu(), display=["none", "none", "block"], position="fixed", top="0", left="0", bottom="0", width="250px",
-                   padding="1.2em", background="var(--gray-2)", border_right="1px solid var(--gray-5)"),
+                   padding="1.2em", background="var(--agro-papel)", border_right="var(--agro-borde)"),
             # Móvil: barra superior con menú hamburguesa
             rx.hstack(
                 rx.drawer.root(
@@ -81,7 +69,7 @@ def pagina(*contenido: rx.Component) -> rx.Component:
                     rx.drawer.portal(rx.drawer.content(rx.box(_menu(), padding="1.2em", height="100%"), width="280px", height="100%")),
                     direction="left",
                 ),
-                rx.heading("🌱 Agrovivo", size="4"),
+                marca("5"),
                 display=["flex", "flex", "none"], align="center", padding="0.8em", border_bottom="1px solid var(--gray-5)",
                 position="sticky", top="0", z_index="5", background="var(--color-background)",
             ),
@@ -89,7 +77,7 @@ def pagina(*contenido: rx.Component) -> rx.Component:
                    margin_left=["0", "0", "250px"]),
             on_mount=AjustesState.cargar, min_height="100vh",
         ),
-        appearance=AjustesState.modo, accent_color=AjustesState.acento, radius="large", has_background=True,
+        has_background=True, **TEMA,  # estilo fijo del equipo (docs/estilo.md)
     )
 
 
