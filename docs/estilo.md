@@ -1,55 +1,75 @@
-# Guía de estilo de Agrovivo
+# Guía de estilo de Agrovivo: «Campo + código»
 
 **Obligatoria para toda la interfaz** (personas e IAs). Decisión de los líderes del equipo.
 El código está en `agrovivo/components/estilo.py`: usa sus piezas en vez de inventar las tuyas.
 
-## De dónde sale
-Del logo del equipo **SQL Gang**: círculo azul marino, anillo dorado, frases en SQL con letra de código y espigas de trigo.
-El logo del equipo **no va en la web**. La web usa como marca el **nombre del equipo, «SQL Gang»**: «SQL» en letra gótica dorada (como en el logo) + una espiga dorada sobre azul marino (`marca()`). La app se sigue llamando Agrovivo en textos, README y título de pestaña.
+## La idea
+Un **cuaderno de campo** con alma de base de datos:
+- Fondo claro color trigo y fichas de papel con borde de tinta: se lee bien al sol con el móvil.
+- Los colores del logo del equipo (marino y oro) van en los detalles.
+- Cada dato lleva encima su consulta en letra de código (`SELECT humedad_suelo`).
 
-## Colores
+La web es clara siempre: no hay modo oscuro.
+
+**Marca:** la web usa el **nombre del equipo, «SQL Gang»**: «SQL» en una etiqueta marino con letra de código en oro, más «Gang» (`marca()`). La imagen del logo del equipo **no va en la web**. La app se sigue llamando Agrovivo en textos, README y título de pestaña.
+
+## Colores (`COLORES`)
 | Nombre | Hex | Para qué |
 |---|---|---|
-| Marino | `#0f1b2d` | Fondo del modo oscuro y fondo de la marca |
-| Marino claro | `#17283f` | Paneles en modo oscuro |
-| Azul | `#1f6fae` | Color principal: botones, enlaces, gráficos |
-| Azul claro | `#5aa9e6` | Texto «de código», líneas secundarias |
-| Dorado | `#e9a43a` | **Solo detalles**: marca, elemento activo del menú, valor destacado |
-| Naranja | `#d8891c` | Borde o sombra de lo dorado |
+| Crema | `#f3ead7` | Fondo de la web |
+| Papel | `#fffaf0` | Fondo de tarjetas |
+| Tinta | `#14202f` | Texto y bordes (1,5 px) |
+| Tierra | `#6b5c3a` | Consultas SQL y textos secundarios |
+| Paja | `#eadfc6` | Fondo de barras de progreso |
+| Marino | `#0b1626` | Botón principal, etiqueta «SQL», tarjeta destacada |
+| Oro | `#f0b13e` | **Solo detalles**: «SQL», foco de los campos, valor destacado |
+| Azul | `#1f6fae` | Enlaces y gráficos |
 
-- En componentes de Reflex usa las variables del tema: `var(--accent-9)` (azul), `var(--gray-11)` (texto secundario), `var(--color-background)`. El tema es `TEMA` (acento `blue`, grises `slate`, bordes `large`).
-- Fuera del tema (gráficos, marca) usa `COLORES` y `COLORES_SENSOR` de `estilo.py`. **Nada de `#hex` sueltos en las páginas.**
-- Cada sensor tiene siempre el mismo color: temperatura rojo, humedad del suelo azul, humedad ambiental azul claro, luminosidad dorado.
-- El dorado no es un color de aviso. Los avisos usan `estado()`.
+- En Reflex, los botones normales (`rx.button("Guardar")`) ya salen en marino y los campos con borde de tinta: no les pongas colores.
+- Fuera del tema (gráficos) usa `COLORES` y `COLORES_SENSOR`. **Nada de `#hex` sueltos en las páginas.**
+- Cada sensor tiene siempre el mismo color: temperatura rojo, humedad del suelo azul, humedad ambiental azul claro, luminosidad oro.
+- El oro no es un color de aviso. Los avisos usan `estado()` o `alerta()`.
 
 ## Letras
-- Texto y títulos: **Figtree**. Números de sensores, fechas y antetítulos: **JetBrains Mono**. «SQL» de la marca: **UnifrakturMaguntia** (solo ahí). Las tres con licencia libre OFL.
-- Un toque SQL por sección como mucho: el antetítulo `-- humedad_suelo` (`etiqueta_sql()` o `titulo_seccion()`). No llenes la pantalla de código.
+- Texto, títulos y cifras: **Bricolage Grotesque**, con títulos y números en 800 y algo apretados.
+- Consultas, antetítulos y «SQL» de la marca: **JetBrains Mono**.
+- Las dos tienen licencia libre OFL. No se usan otras.
 
 ## Piezas (en `estilo.py`)
 | Pieza | Uso |
 |---|---|
-| `marca()` | Logo de la web, «SQL Gang» (menú y login) |
-| `titulo_seccion("Humedad del suelo", "humedad_suelo")` | Título de cada bloque |
-| `numero(valor, "%")` | Lectura de sensor: cifra grande que no baila al cambiar |
-| `estado("ok" \| "aviso" \| "critica")` | Estado con icono + texto + color. **Nunca solo color** |
-| `tarjeta(...)` | Tarjeta estándar con animación de entrada y al pasar el ratón |
+| `marca()` | «SQL Gang» (menú y login) |
+| `etiqueta_sql("agrovivo")` | Antetítulo `-- agrovivo` |
+| `titulo_seccion("Parcelas", "parcelas")` | Título de cada bloque, con su antetítulo |
+| `consulta("humedad_suelo")` | `SELECT humedad_suelo` encima de un dato |
+| `numero(valor, "%")` | Cifra grande de un sensor, que no baila al cambiar |
+| `barra(valor, "red")` | Barra 0–100 bajo el dato, del color de su estado |
+| `estado("ok" \| "aviso" \| "critica")` | Insignia con icono + texto. **Nunca solo color** |
+| `alerta(nivel, texto)` | Franja ancha con `CRÍTICA`/`AVISO` + qué pasa y qué hacer |
+| `tarjeta(...)` / `tarjeta(..., oscura=True)` | Ficha estándar / ficha marino para el dato más importante (una por pantalla) |
+
+Ejemplo de dato:
+```python
+tarjeta(consulta("humedad_suelo"), numero(18, "%"), barra(18, "red"), estado("critica"))
+```
 
 ## Movimiento
-- Animaciones cortas (150–400 ms) y suaves, que expliquen algo: algo aparece, se pulsa, cambia de estado. Nada que dé vueltas sin motivo.
-- Usa las clases `agro-aparecer` y `agro-pulsable`. Si alguien tiene activado «reducir movimiento» en su sistema, se apagan solas.
+- Animaciones cortas (150–400 ms) que expliquen algo: aparece una ficha, se pulsa, cambia un estado.
+- Las fichas aparecen deslizándose y se levantan al pasar el ratón (`agro-aparecer`, `agro-pulsable`, ya incluidas en `tarjeta()`).
+- Con «reducir movimiento» activado en el sistema, se apagan solas.
 
 ## Así sí / así no
 | Así sí | Así no |
 |---|---|
-| `rx.button("Guardar")` (toma el azul del tema) | `rx.button("Guardar", background="#33aa55")` |
-| `estado("critica")` | Un texto rojo sin icono |
-| `numero(23.4, "ºC")` | `rx.text("23.4ºC")` suelto |
-| Un antetítulo `-- parcelas` por sección | Bloques de código decorativos por todas partes |
-| `marca()` con «SQL Gang» | La imagen del logo del equipo o fotos de personas |
+| `rx.button("Guardar")` | `rx.button("Guardar", background="#33aa55")` |
+| `estado("critica")` o `alerta("critica", "...")` | Un texto rojo sin icono |
+| `consulta("temperatura")` + `numero(23.4, "ºC")` | `rx.text("23.4ºC")` suelto |
+| Una consulta o antetítulo por dato o sección | Bloques de código decorativos por todas partes |
+| `tarjeta()` | `rx.card()` con sombras y bordes propios |
+| `marca()` con «SQL Gang» | La imagen del logo del equipo, fotos de personas o letras góticas |
 
 ## Comprobar antes de cada PR de interfaz
-- [ ] Sin colores sueltos: todo sale del tema o de `estilo.py`.
-- [ ] Se ve bien en modo claro y oscuro, y a 375 px de ancho.
+- [ ] Sin colores ni letras sueltas: todo sale del tema o de `estilo.py`.
+- [ ] Se ve bien a 375 px de ancho (móvil), en tablet y en PC.
 - [ ] Ningún dato se indica solo con color.
-- [ ] Las páginas usan `pagina()` de `components/layout.py` (ahí se cargan el tema, las letras y las animaciones).
+- [ ] La página va dentro de `rx.theme(estilo_global(), ..., **TEMA)`. Cuando esté `pagina()` de `components/layout.py`, eso lo hace ella.

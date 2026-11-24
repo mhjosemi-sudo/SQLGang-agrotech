@@ -31,7 +31,7 @@ Todo arranca con `python -m reflex run` y datos de `scripts/simulador.py`. Cada 
 - Si algo falla, di el error real. No lo marques como terminado.
 
 ## Estilo (obligatorio, lo deciden los líderes)
-- Toda interfaz sigue `docs/estilo.md` y usa las piezas y colores de `agrovivo/components/estilo.py` (`marca()`, `tarjeta()`, `numero()`, `estado()`, `COLORES`...).
+- Toda interfaz sigue `docs/estilo.md` y usa las piezas y colores de `agrovivo/components/estilo.py` (`marca()`, `tarjeta()`, `consulta()`, `numero()`, `estado()`, `alerta()`, `COLORES`...).
 - Nada de colores `#hex` sueltos ni letras propias en las páginas. Si falta algo, se pide a C para añadirlo a `estilo.py`.
 - La marca de la web es «SQL Gang» (`marca()`). La imagen del logo del equipo no va en la web.
 
