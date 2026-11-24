@@ -1,4 +1,6 @@
 """Gestión de parcelas y sensores (parte C): alta, edición, borrado con confirmación y umbrales."""
+from typing import TypedDict
+
 import reflex as rx
 from sqlmodel import Session, col, delete, select
 
@@ -8,9 +10,25 @@ from ..models import Alert, Parcel, Reading, Sensor
 from ..state.datos import ETIQUETAS
 
 
+class ParcelaItem(TypedDict):
+    id: int
+    name: str
+    crop: str
+    area: str
+
+
+class SensorItem(TypedDict):
+    id: int
+    parcel_id: int
+    nombre: str
+    unit: str
+    min: str
+    max: str
+
+
 class ParcelasState(rx.State):
-    lista: list[dict] = []
-    sensores: list[dict] = []
+    lista: list[ParcelaItem] = []
+    sensores: list[SensorItem] = []
     editando: int = 0  # id de la parcela abierta en el formulario; -1 = nueva; 0 = formulario cerrado
     nombre: str = ""
     cultivo: str = ""
@@ -88,7 +106,8 @@ class ParcelasState(rx.State):
         return [AjustesState.cargar, rx.toast.info("Parcela borrada")]
 
     @rx.event
-    def guardar_umbral(self, sensor_id: int, minimo: str, maximo: str):
+    def guardar_umbral(self, datos: dict):
+        sensor_id, minimo, maximo = int(datos["id"]), datos.get("minimo", ""), datos.get("maximo", "")
         try:
             mn = float(minimo.replace(",", ".")) if minimo.strip() else None
             mx = float(maximo.replace(",", ".")) if maximo.strip() else None
@@ -107,6 +126,7 @@ class ParcelasState(rx.State):
 def fila_sensor(x) -> rx.Component:
     return rx.form(
         rx.hstack(
+            rx.input(name="id", type="hidden", default_value=x["id"].to(str)),
             rx.text(x["nombre"], size="2", width="8em"),
             rx.input(name="minimo", default_value=x["min"], placeholder="mín", size="1", width="5em", inputmode="decimal"),
             rx.input(name="maximo", default_value=x["max"], placeholder="máx", size="1", width="5em", inputmode="decimal"),
@@ -114,7 +134,7 @@ def fila_sensor(x) -> rx.Component:
             rx.button("Guardar", size="1", variant="soft", type="submit"),
             align="center", wrap="wrap",
         ),
-        on_submit=lambda d: ParcelasState.guardar_umbral(x["id"], d["minimo"], d["maximo"]),
+        on_submit=ParcelasState.guardar_umbral,
     )
 
 

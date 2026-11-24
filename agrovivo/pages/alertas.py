@@ -1,4 +1,6 @@
 """Alertas con severidad, filtros por estado y parcela activa, e historial (parte C)."""
+from typing import TypedDict
+
 import reflex as rx
 from sqlmodel import Session, col, select
 
@@ -8,8 +10,17 @@ from ..models import Alert, Parcel, Sensor
 from ..services.alertas import severidad
 
 
+class AlertaItem(TypedDict):
+    id: int
+    fecha: str
+    message: str
+    parcela: str
+    critica: bool
+    resuelta: bool
+
+
 class AlertasState(rx.State):
-    lista: list[dict] = []
+    lista: list[AlertaItem] = []
     estado: str = "Abiertas"  # Abiertas | Resueltas | Todas
 
     def _recargar(self, parcela: str = ""):
@@ -29,8 +40,8 @@ class AlertasState(rx.State):
         self._recargar()
 
     @rx.event
-    def set_estado(self, v: str):
-        self.estado = v
+    def set_estado(self, v: str | list[str]):
+        self.estado = v if isinstance(v, str) else v[0]
         self._recargar()
 
     @rx.event
