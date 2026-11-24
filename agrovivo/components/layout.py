@@ -5,7 +5,7 @@ from sqlmodel import Session, func, select
 from ..db import engine
 from ..models import Alert, Parcel
 
-ENLACES = [("Panel", "/", "layout-dashboard"), ("Histórico", "/historico", "chart-line"), ("Parcelas", "/parcelas", "sprout"),
+ENLACES = [("Panel", "/", "layout-dashboard"), ("Histórico", "/historico", "chart-line"), ("Parcelas", "/parcelas", "sprout"), ("Dibujar parcela", "/mapa", "map-pin"),
            ("Alertas", "/alertas", "bell"), ("Riego inteligente", "/inteligencia", "droplets"), ("Ajustes", "/ajustes", "settings")]
 ACENTOS = ["green", "teal", "blue", "violet", "orange", "crimson"]
 TODAS = "Todas las parcelas"
