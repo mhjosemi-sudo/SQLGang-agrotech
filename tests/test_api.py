@@ -129,3 +129,12 @@ def test_websocket_exige_token_y_envia_lecturas():
 def test_riego():
     assert recomendar(20, 35)["minutos"] == 30
     assert recomendar(60, 20)["regar"] is False
+
+
+def test_init_db_anade_indice_a_bbdd_antigua():
+    from sqlalchemy import inspect, text
+    from agrovivo.db import engine, init_db
+    with engine.begin() as c:
+        c.execute(text("DROP INDEX IF EXISTS ix_reading_sensor_ts"))
+    init_db()
+    assert "ix_reading_sensor_ts" in {i["name"] for i in inspect(engine).get_indexes("reading")}

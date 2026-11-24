@@ -36,3 +36,5 @@ Tests: `python -m pytest`
 
 Cómo se reparte el trabajo y quién hace qué: `AGENTS.md` y `docs/PLAN-*.md`.
 Contrato de datos y API: `docs/contrato.md`.
+
+Arquitectura y endpoints: `docs/arquitectura.md`, `docs/contrato.md`.

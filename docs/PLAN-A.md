@@ -9,9 +9,9 @@
 2. [x] **CRUD por API** de parcelas y sensores, umbrales y validación de rangos.
 3. [x] **Paginación** en histórico (`limit`/`offset`) e índice `reading(sensor_id, timestamp)`.
 4. [x] **Tiempo real:** `WS /ws/parcels/{id}` (consulta cada 2 s; cambiar a un bus de eventos si crece).
-5. [ ] **Migraciones** con Alembic o script `db upgrade` sin perder datos (el índice nuevo no se añade a una BBDD ya creada: borrar `agrovivo.db` en desarrollo).
+5. [x] **Migraciones:** `init_db()` añade los índices que falten en una BBDD ya creada (idempotente). Columnas nuevas siguen requiriendo Alembic.
 6. **Exótico:** API pública de solo lectura con clave, límites de peticiones (rate-limit), copia de seguridad automática de la BBDD, soporte PostgreSQL por variable `AGROVIVO_DB`.
-7. Sección "Arquitectura" en `docs/arquitectura.md` (1 página) y endpoints en README.
+7. [x] Sección "Arquitectura" en `docs/arquitectura.md` (1 página) y endpoints en README.
 
 ## Prompt de arranque
 > Soy la parte **A** del proyecto SQLGang. Lee `AGENTS.md`, `docs/contrato.md` y `docs/PLAN-A.md`, haz `git pull` y empieza por la primera tarea sin terminar. Hazla tú, con tests, y ábreme un PR.

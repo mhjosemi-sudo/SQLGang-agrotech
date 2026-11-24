@@ -32,6 +32,10 @@ def check_password(password: str, stored: str) -> bool:
 def init_db() -> None:
     """Crea tablas y, si está vacía, parcelas/sensores/usuarios de demo."""
     SQLModel.metadata.create_all(engine)
+    # shortcut: solo añade índices que falten en BBDD antiguas; columnas nuevas exigirían Alembic
+    for t in SQLModel.metadata.tables.values():
+        for ix in t.indexes:
+            ix.create(engine, checkfirst=True)
     with Session(engine) as s:
         if s.exec(select(Parcel)).first():
             return
