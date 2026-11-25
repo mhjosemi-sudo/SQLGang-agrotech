@@ -57,3 +57,13 @@ class ParcelShape(SQLModel, table=True):
     """Contorno dibujado de una parcela: lista JSON [[lat, lon], ...] (tabla aparte para no tocar Parcel)."""
     parcel_id: int = Field(foreign_key="parcel.id", primary_key=True)
     points: str
+
+
+class Irrigation(SQLModel, table=True):
+    """Orden de riego de una parcela. La ejecuta la electroválvula (o el simulador): applied=True cuando ya se hizo."""
+    id: int | None = Field(default=None, primary_key=True)
+    parcel_id: int = Field(foreign_key="parcel.id", index=True)
+    timestamp: datetime = Field(default_factory=ahora)
+    minutes: int
+    source: str = "manual"  # manual | auto
+    applied: bool = False

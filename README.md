@@ -18,8 +18,13 @@ En otra terminal, para ver datos moviéndose:
 ```bash
 python scripts/simulador.py --historico 3   # 3 días de historia (una vez)
 python scripts/simulador.py                 # lecturas en vivo cada 5 s
-python scripts/simulador.py --evento sequia # fuerza alertas
+python scripts/simulador.py --evento sequia # fuerza alertas (también helada, calor, averia)
+python scripts/simulador.py --riego-auto    # el agricultor simulado riega si el suelo baja del 25 %
+python scripts/parcela_real.py              # parcela de aguacate en Motril con datos reales de Open-Meteo
 ```
+El simulador acelera el tiempo (1 h simulada cada 5 s) con clima al azar: el sol y el calor secan el suelo y la lluvia lo moja. Las parcelas cuyo nombre acaba en «(real)» no las toca; se alimentan de datos reales.
+
+Extras: `/mapa` dibuja parcelas sobre el mapa (puntos o rectángulo), `/asistente` contesta preguntas sobre los datos, `/inteligencia` suma anomalías y agua ahorrada, la web es instalable (PWA), `Dockerfile` para desplegar y `firmware/esp32/` + `docs/hardware.md` para un sensor real.
 
 Usuarios de demostración: `agricultor` / `agro1234` y `tecnico` / `tec1234` (solo datos de prueba).
 

@@ -5,6 +5,7 @@ import reflex as rx
 
 from ..components.estilo import barra, consulta, estado, etiqueta_sql, numero, tarjeta, titulo_seccion
 from ..components.layout import pagina
+from ..services.riego_accion import regar
 from ..state.datos import ParcelaFila, resumen_parcelas
 
 
@@ -20,6 +21,11 @@ class PanelState(rx.State):
         async with self:
             self.parcelas = datos
             self.cargado = True
+
+    @rx.event
+    def regar_ahora(self, parcela_id: int, minutos: int):
+        regar(parcela_id, minutos)
+        return rx.toast.success(f"Riego de {minutos} min en marcha")
 
     @rx.event(background=True)
     async def refrescar(self):
@@ -47,15 +53,14 @@ def _estado_sensor(x) -> rx.Component:
 
 
 def ficha_sensor(x) -> rx.Component:
+    """Ficha sencilla: qué se mide, el número grande y una palabra de estado."""
     return tarjeta(
         rx.vstack(
-            rx.hstack(consulta(x["tipo"]), rx.spacer(), rx.text(x["tendencia"], size="4", weight="bold",
-                      title="Tendencia de las últimas horas"), width="100%", align="center"),
+            rx.text(rx.match(x["tipo"], ("temperature", "Temperatura"), ("air_humidity", "Humedad del aire"), "Humedad del suelo"),
+                    weight="bold", size="2"),
             numero(x["cifra"], x["unidad"]),
             barra(x["pct"], _color_barra(x["estado"])),
-            rx.hstack(_estado_sensor(x), rx.spacer(), rx.text(x["hace"], size="1", class_name="agro-consulta"),
-                      width="100%", align="center", wrap="wrap"),
-            rx.text(x["resumen"], size="1", class_name="agro-unidad"),
+            rx.hstack(_estado_sensor(x), rx.spacer(), rx.text(x["hace"], size="1", class_name="agro-unidad"), width="100%", align="center", wrap="wrap"),
             spacing="2",
             width="100%",
         ),
@@ -63,30 +68,36 @@ def ficha_sensor(x) -> rx.Component:
     )
 
 
+def ficha_riego(p) -> rx.Component:
+    """Estado del riego de la parcela y botón para regar cuando el suelo lo necesita."""
+    return tarjeta(
+        rx.vstack(
+            rx.hstack(rx.icon("droplets", color="var(--agro-oro)"), rx.text("Riego", weight="bold", size="2"), align="center"),
+            rx.text(p["riego"], weight="bold", size="5"),
+            rx.text(p["motivo"], size="1", class_name="agro-unidad"),
+            rx.cond(
+                p["minutos"] > 0,
+                rx.button(rx.icon("droplets", size=16), "Regar ahora", on_click=PanelState.regar_ahora(p["id"], p["minutos"]), size="2", width="100%"),
+                rx.text("El suelo está bien: no hace falta regar", size="1", weight="bold"),
+            ),
+            rx.text(p["ultimo_riego"], size="1", class_name="agro-unidad"),
+            spacing="2",
+            width="100%",
+        ),
+        oscura=True,
+        padding="1rem",
+    )
+
+
 def bloque_parcela(p) -> rx.Component:
     return rx.vstack(
-        rx.hstack(
-            rx.vstack(etiqueta_sql(p["crop"]), rx.heading(p["name"], size="6"), spacing="0"),
-            rx.spacer(),
-            tarjeta(
-                rx.hstack(
-                    rx.icon("droplets", color="var(--agro-oro)"),
-                    rx.vstack(rx.text(p["riego"], weight="bold"), rx.text(p["motivo"], size="1", class_name="agro-unidad"), spacing="0"),
-                    align="center",
-                    spacing="3",
-                ),
-                oscura=True,
-                padding="0.75rem 1rem",
-            ),
-            width="100%",
-            align="center",
-            wrap="wrap",
-            spacing="3",
-        ),
+        rx.vstack(etiqueta_sql(p["crop"]), rx.heading(p["name"], size="6"), spacing="0"),
         rx.cond(
             p["sensores"].length() > 0,
-            rx.grid(rx.foreach(p["sensores"], ficha_sensor), columns=rx.breakpoints(initial="1", sm="2", lg="4"),
-                    spacing="3", width="100%"),
+            rx.grid(
+                rx.foreach(p["sensores"], lambda x: rx.cond(x["tipo"] != "light", ficha_sensor(x))),  # la luz no hace falta aquí: se ve en Histórico
+                ficha_riego(p),
+                columns=rx.breakpoints(initial="1", sm="2", lg="4"), spacing="3", width="100%"),
             tarjeta(rx.text("Esta parcela aún no tiene sensores. Añádelos en Parcelas.", class_name="agro-unidad")),
         ),
         spacing="3",

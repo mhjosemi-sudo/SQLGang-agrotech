@@ -5,7 +5,7 @@ from typing import TypedDict
 from sqlmodel import Session, col, select
 
 from ..db import engine
-from ..models import Alert, Parcel, Reading, Sensor
+from ..models import Alert, Irrigation, Parcel, Reading, Sensor
 from ..services.riego import lluvia_24h, recomendar
 
 ETIQUETAS = {"temperature": "Temperatura", "air_humidity": "Humedad aire", "soil_moisture": "Humedad suelo", "light": "Luz"}
@@ -83,6 +83,8 @@ class ParcelaFila(TypedDict):
     sensores: list[SensorFila]
     riego: str
     motivo: str
+    minutos: int  # minutos de riego recomendados (0 = no hace falta)
+    ultimo_riego: str
 
 
 def resumen_parcelas() -> list[ParcelaFila]:
@@ -108,8 +110,12 @@ def resumen_parcelas() -> list[ParcelaFila]:
                     "resumen": resumen, "tendencia": tendencia(dia),
                 })
             rec = recomendar(valores.get("soil_moisture"), valores.get("temperature"), lluvia_24h(p.lat, p.lon))
+            ult = s.exec(select(Irrigation).where(Irrigation.parcel_id == p.id).order_by(col(Irrigation.timestamp).desc())).first()
+            ultimo = (f"Último riego {hace_texto((datetime.now(timezone.utc) - _utc(ult.timestamp)).total_seconds() / 60)}: {ult.minutes} min, "
+                      f"{'automático' if ult.source == 'auto' else 'a mano'}") if ult else "Aún sin riegos"
             out.append({"id": p.id, "name": p.name, "crop": p.crop, "sensores": sensores,
-                        "riego": ("Regar " + str(rec["minutos"]) + " min" if rec["regar"] else "No regar"), "motivo": rec["motivo"]})
+                        "riego": ("Regar " + str(rec["minutos"]) + " min" if rec["regar"] else "No regar"), "motivo": rec["motivo"],
+                        "minutos": rec["minutos"] if rec["regar"] else 0, "ultimo_riego": ultimo})
     return out
 
 
