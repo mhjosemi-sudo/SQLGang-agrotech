@@ -3,7 +3,7 @@
 Se cambia solo con PR aprobado por los 4.
 
 ## Tablas (SQLite o PostgreSQL con `AGROVIVO_DB`, `agrovivo/models.py`)
-`user(id, username, password_hash, role)` · `parcel(id, name, crop, lat, lon, area_m2)` · `sensor(id, parcel_id, type, unit, api_key, min_value, max_value)` · `reading(id, sensor_id, timestamp, value)` · `alert(id, sensor_id, timestamp, value, message, resolved)` · `parcelshape(parcel_id, points)` (contorno dibujado en `/mapa`: JSON `[[lat, lon], ...]`; la interfaz lo lee de la BBDD, no hay endpoint)
+`user(id, username, password_hash, role)` · `parcel(id, name, crop, lat, lon, area_m2)` · `sensor(id, parcel_id, type, unit, api_key, min_value, max_value)` · `reading(id, sensor_id, timestamp, value)` · `alert(id, sensor_id, timestamp, value, message, resolved)` · `irrigation(id, parcel_id, timestamp, minutes, source, applied)` (orden de riego: la ejecuta la electroválvula o el simulador; `source` manual|auto; se crea sola si el suelo baja del 15 %) · `parcelshape(parcel_id, points)` (contorno dibujado en `/mapa`: JSON `[[lat, lon], ...]`; la interfaz lo lee de la BBDD, no hay endpoint)
 
 Tipos de sensor y rango aceptado: `temperature` °C (-50 a 80) · `air_humidity` % (0 a 100) · `soil_moisture` % (0 a 100) · `light` lx (0 a 200000). Fechas en UTC con zona.
 

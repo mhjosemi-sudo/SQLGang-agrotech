@@ -6,7 +6,7 @@ from sqlmodel import Session, col, delete, select
 
 from ..components.layout import AjustesState, estado_vacio, pagina
 from ..db import engine
-from ..models import Alert, Parcel, Reading, Sensor
+from ..models import Alert, Irrigation, Parcel, ParcelShape, Reading, Sensor
 from ..state.datos import ETIQUETAS
 
 
@@ -100,6 +100,8 @@ class ParcelasState(rx.State):
                 s.exec(delete(Reading).where(col(Reading.sensor_id).in_(ids)))
                 s.exec(delete(Alert).where(col(Alert.sensor_id).in_(ids)))
                 s.exec(delete(Sensor).where(col(Sensor.parcel_id) == parcela_id))
+            s.exec(delete(Irrigation).where(col(Irrigation.parcel_id) == parcela_id))
+            s.exec(delete(ParcelShape).where(col(ParcelShape.parcel_id) == parcela_id))
             s.delete(s.get(Parcel, parcela_id))
             s.commit()
         self._recargar()

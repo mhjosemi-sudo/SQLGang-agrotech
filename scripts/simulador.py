@@ -21,7 +21,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sqlmodel import Session, select  # noqa: E402
 
 from agrovivo.db import engine  # noqa: E402
-from agrovivo.models import Parcel, Sensor  # noqa: E402
+from agrovivo.models import Irrigation, Parcel, Sensor  # noqa: E402
+from agrovivo.services.riego_accion import PUNTOS_POR_MINUTO  # noqa: E402
 
 
 def valor(tipo: str, t: datetime, evento: str | None, ruido_k: float = 1.0) -> float | None:
@@ -79,6 +80,16 @@ class Mundo:
                 self.suelo[pid] += 35
                 print(f"  💧 riego automático en parcela {pid}")
 
+    def aplicar_riegos(self) -> None:
+        """Hace de electroválvula: las órdenes de riego pendientes (botón o automático) suben la humedad del suelo."""
+        with Session(engine) as s:
+            for r in s.exec(select(Irrigation).where(Irrigation.applied == False)):  # noqa: E712
+                if r.parcel_id in self.suelo:
+                    self.suelo[r.parcel_id] = min(85, self.suelo[r.parcel_id] + PUNTOS_POR_MINUTO * r.minutes)
+                    r.applied = True
+                    print(f"  💧 riego {r.source} de {r.minutes} min en parcela {r.parcel_id}")
+            s.commit()
+
     def valor(self, sensor: Sensor) -> float | None:
         if sensor.parcel_id not in self.suelo:
             self.suelo[sensor.parcel_id] = random.uniform(45, 62)
@@ -118,6 +129,7 @@ def main() -> None:
     mundo = Mundo(a.evento, a.ruido, a.riego_auto)
     while True:
         mundo.avanzar(a.intervalo * a.aceleracion / 3600)
+        mundo.aplicar_riegos()
         t = datetime.now(timezone.utc)  # la lectura se guarda con la hora real; lo acelerado son los valores
         for x in sensores:
             enviar(a.url, x, mundo.valor(x), t)

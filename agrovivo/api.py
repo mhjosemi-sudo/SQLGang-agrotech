@@ -15,8 +15,9 @@ from sqlmodel import Session, col, delete, select
 
 from .auth import crear_token, leer_token, solo_agricultor, usuario_actual
 from .db import TIPOS, check_password, engine
-from .models import Alert, Parcel, Reading, Sensor, User, ahora
+from .models import Alert, Irrigation, Parcel, ParcelShape, Reading, Sensor, User, ahora
 from .services.alertas import evaluar
+from .services.riego_accion import riego_auto
 
 router = APIRouter(prefix="/api")
 
@@ -117,6 +118,8 @@ def borrar_parcela(parcel_id: int, _: dict = Depends(solo_agricultor)):
             s.exec(delete(Reading).where(col(Reading.sensor_id).in_(ids)))
             s.exec(delete(Alert).where(col(Alert.sensor_id).in_(ids)))
             s.exec(delete(Sensor).where(col(Sensor.parcel_id) == parcel_id))
+        s.exec(delete(Irrigation).where(col(Irrigation.parcel_id) == parcel_id))
+        s.exec(delete(ParcelShape).where(col(ParcelShape.parcel_id) == parcel_id))
         s.exec(delete(Parcel).where(col(Parcel.id) == parcel_id))
         s.commit()
 
@@ -176,6 +179,7 @@ def recibir(sensor_id: int, datos: LecturaIn, x_api_key: str = Header(...)):
         r = Reading(sensor_id=sensor_id, value=datos.value, timestamp=ts)
         s.add(r)
         alerta = evaluar(s, sensor, datos.value)
+        riego_auto(s, sensor, datos.value)
         s.commit()
         return {"id": r.id, "alerta": alerta.message if alerta else None}
 
