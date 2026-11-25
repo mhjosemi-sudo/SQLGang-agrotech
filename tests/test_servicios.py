@@ -42,3 +42,14 @@ def test_alertas_severidad_y_sin_repetir():
 def test_export_csv_tiene_cabecera():
     from agrovivo.services.export import csv_historico
     assert csv_historico().splitlines()[0] == "parcela,sensor,unidad,fecha_utc,valor"
+
+
+def test_telegram_no_bloquea_ni_falla_sin_configurar(monkeypatch):
+    from agrovivo.services import telegram
+    monkeypatch.delenv("TELEGRAM_TOKEN", raising=False)
+    assert telegram.avisar("x") is False
+    monkeypatch.setenv("TELEGRAM_TOKEN", "t")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "c")
+    enviados = []
+    monkeypatch.setattr(telegram, "_enviar", lambda *a: enviados.append(a))
+    assert telegram.avisar("hola") is True  # vuelve enseguida; el envío va en un hilo
