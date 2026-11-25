@@ -1,4 +1,5 @@
-"""Alertas con severidad, filtros por estado y parcela activa, e historial (parte C)."""
+"""Alertas explicadas en lenguaje sencillo: qué pasa, qué hacer, botón de solución cuando se puede hacer desde la web."""
+from datetime import datetime, timezone
 from typing import TypedDict
 
 import reflex as rx
@@ -8,13 +9,25 @@ from ..components.layout import AjustesState, estado_vacio, pagina
 from ..db import engine
 from ..models import Alert, Parcel, Sensor
 from ..services.alertas import severidad
+from ..services.ayuda_alertas import explicar
+from ..services.riego_accion import regar
+from ..state.datos import _utc, hace_texto
+
+MINUTOS_RIEGO = 20
 
 
 class AlertaItem(TypedDict):
     id: int
-    fecha: str
-    message: str
+    hace: str
     parcela: str
+    parcel_id: int
+    titulo: str
+    resumen: str
+    que_pasa: str
+    pasos: list[str]
+    manual: list[bool]
+    tiene_manual: bool
+    puede_regar: bool
     critica: bool
     resuelta: bool
 
@@ -23,20 +36,37 @@ class AlertasState(rx.State):
     lista: list[AlertaItem] = []
     estado: str = "Abiertas"  # Abiertas | Resueltas | Todas
 
-    def _recargar(self, parcela: str = ""):
+    def _recargar(self):
         with Session(engine) as s:
-            nombres = {p.id: p.name for p in s.exec(select(Parcel))}
-            sensores = {x.id: nombres.get(x.parcel_id, "?") for x in s.exec(select(Sensor))}
+            parcelas = {p.id: p.name for p in s.exec(select(Parcel))}
+            sensores = {x.id: x for x in s.exec(select(Sensor))}
             q = select(Alert).order_by(col(Alert.timestamp).desc()).limit(200)
             if self.estado == "Abiertas":
                 q = q.where(Alert.resolved == False)  # noqa: E712
             elif self.estado == "Resueltas":
                 q = q.where(Alert.resolved == True)  # noqa: E712
-            self.lista = [{"id": a.id, "fecha": a.timestamp.strftime("%d/%m %H:%M"), "message": a.message, "parcela": sensores.get(a.sensor_id, "?"),
-                           "critica": severidad(a.message) == "critica", "resuelta": a.resolved} for a in s.exec(q)]
+            filas = []
+            for a in s.exec(q):
+                x = sensores.get(a.sensor_id)
+                if not x:
+                    continue
+                e = explicar(x.type, a.value, x.min_value, x.max_value, x.unit)
+                minutos = (datetime.now(timezone.utc) - _utc(a.timestamp)).total_seconds() / 60
+                filas.append({"id": a.id, "hace": hace_texto(minutos), "parcela": parcelas.get(x.parcel_id, "?"), "parcel_id": x.parcel_id,
+                              "titulo": e["titulo"], "resumen": e["resumen"], "que_pasa": e["que_pasa"], "pasos": e["pasos"], "manual": e["manual"],
+                              "tiene_manual": e["tiene_manual"], "puede_regar": e["puede_regar"],
+                              "critica": severidad(a.message) == "critica", "resuelta": a.resolved})
+            self.lista = filas
+
+    def _resolver(self, alerta_id: int):
+        with Session(engine) as s:
+            a = s.get(Alert, alerta_id)
+            if a:
+                a.resolved = True
+                s.commit()
 
     @rx.event
-    async def cargar(self):
+    def cargar(self):
         self._recargar()
 
     @rx.event
@@ -46,24 +76,68 @@ class AlertasState(rx.State):
 
     @rx.event
     def resolver(self, alerta_id: int):
-        with Session(engine) as s:
-            a = s.get(Alert, alerta_id)
-            if a:
-                a.resolved = True
-                s.commit()
+        self._resolver(alerta_id)
         self._recargar()
-        return [AjustesState.cargar, rx.toast.success("Alerta resuelta")]
+        return [AjustesState.cargar, rx.toast.success("Alerta marcada como resuelta")]
+
+    @rx.event
+    def regar_y_resolver(self, alerta_id: int, parcela_id: int):
+        regar(parcela_id, MINUTOS_RIEGO)
+        self._resolver(alerta_id)
+        self._recargar()
+        return [AjustesState.cargar, rx.toast.success(f"Riego de {MINUTOS_RIEGO} min en marcha")]
+
+
+def _paso(texto, manual) -> rx.Component:
+    return rx.hstack(
+        rx.icon(rx.cond(manual, "wrench", "mouse-pointer-click"), size=16, flex_shrink="0"),
+        rx.text(texto, size="2"),
+        rx.cond(manual, rx.badge("a mano", color_scheme="amber", size="1"), rx.badge("desde aquí", color_scheme="green", size="1")),
+        align="start", spacing="2",
+    )
+
+
+def _explicacion(a) -> rx.Component:
+    return rx.popover.root(
+        rx.popover.trigger(rx.button(rx.icon("circle-help", size=14), "¿Qué significa?", size="1", variant="soft", color_scheme="gray")),
+        rx.popover.content(
+            rx.vstack(
+                rx.text("Qué pasa", weight="bold", size="2"),
+                rx.text(a["que_pasa"], size="2"),
+                rx.text("Qué hacer", weight="bold", size="2", margin_top="0.4em"),
+                rx.foreach(a["pasos"], lambda texto, i: _paso(texto, a["manual"][i])),
+                spacing="2", align="start",
+            ),
+            max_width="380px",
+        ),
+    )
 
 
 def fila(a) -> rx.Component:
     return rx.card(
-        rx.hstack(
-            rx.badge(rx.cond(a["critica"], "Crítica", "Aviso"), color_scheme=rx.cond(a["critica"], "red", "amber"), variant="solid"),
-            rx.vstack(rx.text(a["message"], size="2"), rx.text(a["parcela"], " · ", a["fecha"], size="1", color="var(--gray-10)"), spacing="0", align="start"),
-            rx.spacer(),
-            rx.cond(a["resuelta"], rx.badge("Resuelta", color_scheme="gray"),
-                    rx.button(rx.icon("check", size=14), "Resuelta", size="1", on_click=AlertasState.resolver(a["id"]))),
-            width="100%", align="center", wrap="wrap",
+        rx.vstack(
+            rx.hstack(
+                rx.badge(rx.cond(a["critica"], "Urgente", "Atención"), color_scheme=rx.cond(a["critica"], "red", "amber"), variant="solid"),
+                rx.text(a["titulo"], weight="bold", size="3"),
+                rx.spacer(),
+                rx.text(a["parcela"], " · ", a["hace"], size="1", color="var(--gray-10)"),
+                width="100%", align="center", wrap="wrap",
+            ),
+            rx.text(a["resumen"], size="2", color="var(--gray-11)"),
+            rx.cond(a["tiene_manual"] & ~a["resuelta"], rx.badge(rx.icon("wrench", size=14), "Hay que ir al campo a hacer algo a mano", color_scheme="amber", size="2")),
+            rx.cond(
+                a["resuelta"],
+                rx.badge("Resuelta", color_scheme="gray"),
+                rx.hstack(
+                    _explicacion(a),
+                    rx.cond(a["puede_regar"], rx.button(rx.icon("droplets", size=14), "Regar ahora", size="1",
+                                                        on_click=AlertasState.regar_y_resolver(a["id"], a["parcel_id"]))),
+                    rx.button(rx.icon("check", size=14), rx.cond(a["tiene_manual"], "Ya lo hice", "Resuelta"), size="1", variant="outline",
+                              on_click=AlertasState.resolver(a["id"])),
+                    spacing="2", wrap="wrap",
+                ),
+            ),
+            spacing="2", align="start", width="100%",
         ),
         width="100%",
     )
@@ -73,6 +147,7 @@ def fila(a) -> rx.Component:
 def alertas() -> rx.Component:
     return pagina(
         rx.heading("Alertas", size="6"),
+        rx.text("Cada aviso dice qué pasa y qué hacer. Si se puede arreglar desde aquí, hay un botón; si hay que ir al campo, lo indicamos.", size="2", color="var(--gray-10)"),
         rx.segmented_control.root(
             rx.segmented_control.item("Abiertas", value="Abiertas"), rx.segmented_control.item("Resueltas", value="Resueltas"),
             rx.segmented_control.item("Todas", value="Todas"), value=AlertasState.estado, on_change=AlertasState.set_estado,
