@@ -26,7 +26,7 @@ La web es clara siempre: no hay modo oscuro.
 | Azul | `#1f6fae` | Enlaces y gráficos |
 
 - En Reflex, los botones normales (`rx.button("Guardar")`) ya salen en marino y los campos con borde de tinta: no les pongas colores.
-- Fuera del tema (gráficos) usa `COLORES` y `COLORES_SENSOR`. **Nada de `#hex` sueltos en las páginas.**
+- Fuera del tema (gráficos) usa `COLORES`, `COLORES_SENSOR` y, en el mapa, `COLORES_MAPA` (verde/naranja/rojo según la humedad del suelo). **Nada de `#hex` sueltos en las páginas.**
 - Cada sensor tiene siempre el mismo color: temperatura rojo, humedad del suelo azul, humedad ambiental azul claro, luminosidad oro.
 - El oro no es un color de aviso. Los avisos usan `estado()` o `alerta()`.
 

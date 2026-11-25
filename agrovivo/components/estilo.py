@@ -20,6 +20,9 @@ COLORES = {
     "paja": "#eadfc6",          # fondo de barras de progreso
 }
 
+# Colores del mapa según el estado de la humedad del suelo de cada parcela.
+COLORES_MAPA = {"ok": "#2e9e5b", "aviso": "#d8891c", "critica": "#e5484d", "sin_datos": "#6b5c3a"}
+
 # Colores de gráficos por sensor (el mismo sensor tiene el mismo color en toda la web).
 COLORES_SENSOR = {
     "temperatura": "#e5484d",
