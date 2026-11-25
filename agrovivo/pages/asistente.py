@@ -1,12 +1,18 @@
-"""Asistente: preguntas en lenguaje natural sobre las parcelas y sus datos (parte D)."""
+"""Asistente: preguntas en lenguaje natural sobre las parcelas, con sugerencias, seguimiento y órdenes de riego (parte D)."""
 from typing import TypedDict
 
 import reflex as rx
 
 from ..components.estilo import tarjeta, titulo_seccion
 from ..components.layout import pagina
+from ..services.alertas_asistente import alertas_con_ayuda
+from ..services.analisis import resumen_analisis
 from ..services.asistente import AYUDA, responder
-from ..state.datos import alertas_abiertas, resumen_parcelas
+from ..services.riego_accion import regar
+from ..state.datos import resumen_parcelas
+
+SUGERENCIAS = ["¿Qué es lo más urgente?", "¿Qué parcela necesita agua?", "¿Qué hago con las alertas?", "¿Cuánta agua he ahorrado?", "Ayuda"]
+SALUDO = "Hola, soy el asistente de Agrovivo. " + AYUDA
 
 
 class Mensaje(TypedDict):
@@ -16,26 +22,39 @@ class Mensaje(TypedDict):
 
 class AsistenteState(rx.State):
     pregunta: str = ""
-    chat: list[Mensaje] = [{"quien": "asistente", "texto": "Hola, soy el asistente de Agrovivo. " + AYUDA}]
+    chat: list[Mensaje] = [{"quien": "asistente", "texto": SALUDO}]
+    recordadas: list[str] = []  # parcelas de las que se habló, para «¿y la temperatura?»
 
     @rx.event
     def set_pregunta(self, v: str):
         self.pregunta = v
 
+    def _contestar(self, texto: str):
+        respuesta, self.recordadas = responder(texto, resumen_parcelas(), alertas_con_ayuda(), resumen_analisis(), self.recordadas, regar)
+        self.chat = self.chat + [{"quien": "tu", "texto": texto.strip()}, {"quien": "asistente", "texto": respuesta}]
+
     @rx.event
     def preguntar(self):
-        if not self.pregunta.strip():
-            return
-        respuesta = responder(self.pregunta, resumen_parcelas(), alertas_abiertas())
-        self.chat = self.chat + [{"quien": "tu", "texto": self.pregunta.strip()}, {"quien": "asistente", "texto": respuesta}]
-        self.pregunta = ""
+        if self.pregunta.strip():
+            self._contestar(self.pregunta)
+            self.pregunta = ""
+
+    @rx.event
+    def sugerencia(self, texto: str):
+        self._contestar(texto)
+
+    @rx.event
+    def limpiar(self):
+        self.chat = [{"quien": "asistente", "texto": SALUDO}]
+        self.recordadas = []
 
 
 def burbuja(m) -> rx.Component:
+    texto = rx.text(m["texto"], size="2", white_space="pre-wrap")
     return rx.cond(
         m["quien"] == "tu",
-        rx.hstack(rx.spacer(), tarjeta(rx.text(m["texto"], size="2"), oscura=True, max_width="85%", padding="0.7em 1em"), width="100%"),
-        rx.hstack(tarjeta(rx.text(m["texto"], size="2"), max_width="85%", padding="0.7em 1em"), rx.spacer(), width="100%"),
+        rx.hstack(rx.spacer(), tarjeta(texto, oscura=True, max_width="85%", padding="0.7em 1em"), width="100%"),
+        rx.hstack(tarjeta(texto, max_width="85%", padding="0.7em 1em"), rx.spacer(), width="100%"),
     )
 
 
@@ -44,10 +63,14 @@ def asistente() -> rx.Component:
     return pagina(
         titulo_seccion("Asistente", "pregunta · con los datos reales de tus parcelas"),
         rx.vstack(rx.foreach(AsistenteState.chat, burbuja), width="100%", spacing="3"),
+        rx.hstack(*[rx.button(s, variant="soft", size="1", on_click=AsistenteState.sugerencia(s)) for s in SUGERENCIAS],
+                  rx.button(rx.icon("trash-2", size=14), "Borrar chat", variant="outline", size="1", on_click=AsistenteState.limpiar),
+                  wrap="wrap", spacing="2", margin_top="1em"),
         rx.form(
             rx.hstack(
-                rx.input(placeholder="¿Cómo va el aguacate?", value=AsistenteState.pregunta, on_change=AsistenteState.set_pregunta, flex="1", size="3"),
+                rx.input(placeholder="Pregunta lo que quieras o da una orden: «riega los tomates»", value=AsistenteState.pregunta,
+                         on_change=AsistenteState.set_pregunta, flex="1", size="3"),
                 rx.button("Preguntar", type="submit", size="3"),
                 width="100%"),
-            on_submit=lambda _: AsistenteState.preguntar(), width="100%", margin_top="1em"),
+            on_submit=lambda _: AsistenteState.preguntar(), width="100%", margin_top="0.6em"),
     )
