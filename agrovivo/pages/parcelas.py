@@ -5,7 +5,7 @@ import reflex as rx
 from sqlmodel import Session, col, delete, select
 
 from ..components.layout import AjustesState, estado_vacio, pagina
-from ..db import engine
+from ..db import engine, sensores_nuevos
 from ..models import Alert, Irrigation, Parcel, ParcelShape, Reading, Sensor
 from ..state.datos import ETIQUETAS
 
@@ -86,7 +86,10 @@ class ParcelasState(rx.State):
                 p = s.get(Parcel, self.editando)
                 p.name, p.crop, p.area_m2 = self.nombre.strip(), self.cultivo.strip(), area
             else:
-                s.add(Parcel(name=self.nombre.strip(), crop=self.cultivo.strip(), area_m2=area))
+                p = Parcel(name=self.nombre.strip(), crop=self.cultivo.strip(), area_m2=area)
+                s.add(p)
+                s.flush()
+                s.add_all(sensores_nuevos(p.id, p.crop))  # sin sensores la parcela no recibiría lecturas ni alertas
             s.commit()
         self.editando = 0
         self._recargar()
