@@ -42,3 +42,18 @@ def test_alertas_severidad_y_sin_repetir():
 def test_export_csv_tiene_cabecera():
     from agrovivo.services.export import csv_historico
     assert csv_historico().splitlines()[0] == "parcela,sensor,unidad,fecha_utc,valor"
+
+
+def test_alerta_abierta_no_se_repite_pero_si_empeora():
+    SQLModel.metadata.create_all(engine)
+    with Session(engine) as s:
+        x = Sensor(parcel_id=1, type="air_humidity", unit="%", api_key="kh", min_value=40, max_value=85)
+        s.add(x)
+        s.commit()
+        assert evaluar(s, x, 38) is not None  # aviso
+        s.commit()
+        assert evaluar(s, x, 37) is None  # sigue abierta: no se duplica
+        c = evaluar(s, x, 20)  # empeora a crítica: avisa otra vez
+        assert c and severidad(c.message) == "critica"
+        s.commit()
+        assert evaluar(s, x, 19) is None
