@@ -8,7 +8,7 @@ from ..models import Alert, Parcel
 from ..state.sesion import SesionState
 
 ENLACES = [("Panel", "/", "layout-dashboard"), ("Histórico", "/historico", "chart-line"), ("Parcelas", "/parcelas", "sprout"), ("Dibujar parcela", "/mapa", "map-pin"),
-           ("Alertas", "/alertas", "bell"), ("Riego inteligente", "/inteligencia", "droplets"), ("Ajustes", "/ajustes", "settings")]
+           ("Alertas", "/alertas", "bell"), ("Riego inteligente", "/inteligencia", "droplets"), ("Asistente", "/asistente", "message-circle"), ("Ajustes", "/ajustes", "settings")]
 TODAS = "Todas las parcelas"
 
 

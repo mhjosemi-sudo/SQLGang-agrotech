@@ -6,6 +6,7 @@ import secrets
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from .models import Parcel, Sensor, User
+from .services.cultivos import umbral
 
 DB_URL = os.getenv("AGROVIVO_DB", "sqlite:///agrovivo.db")
 engine = create_engine(DB_URL, connect_args={"check_same_thread": False} if DB_URL.startswith("sqlite") else {})  # AGROVIVO_DB admite PostgreSQL
@@ -29,6 +30,15 @@ def check_password(password: str, stored: str) -> bool:
     return secrets.compare_digest(hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 100_000).hex(), h)
 
 
+def sensores_nuevos(parcel_id: int, cultivo: str = "") -> list[Sensor]:
+    """Los 4 sensores de una parcela nueva, con los umbrales de su cultivo (si lo conocemos) y su clave API."""
+    out = []
+    for tipo, (unidad, mn, mx) in TIPOS.items():
+        mn, mx = umbral(cultivo, tipo, (mn, mx))
+        out.append(Sensor(parcel_id=parcel_id, type=tipo, unit=unidad, min_value=mn, max_value=mx, api_key=secrets.token_urlsafe(12)))
+    return out
+
+
 def init_db() -> None:
     """Crea tablas y, si está vacía, parcelas/sensores/usuarios de demo."""
     SQLModel.metadata.create_all(engine)
@@ -49,6 +59,5 @@ def init_db() -> None:
             p = Parcel(name=nombre, crop=cultivo, lat=lat, lon=lon)
             s.add(p)
             s.flush()
-            for tipo, (unidad, mn, mx) in TIPOS.items():
-                s.add(Sensor(parcel_id=p.id, type=tipo, unit=unidad, min_value=mn, max_value=mx, api_key=secrets.token_urlsafe(12)))
+            s.add_all(sensores_nuevos(p.id, cultivo))
         s.commit()

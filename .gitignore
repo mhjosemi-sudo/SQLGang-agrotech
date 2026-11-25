@@ -9,3 +9,4 @@ __pycache__/
 .env
 .venv/
 uploaded_files/
+firmware/esp32/config.h

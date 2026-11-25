@@ -5,7 +5,7 @@ from typing import TypedDict
 from sqlmodel import Session, col, select
 
 from ..db import engine
-from ..models import Reading, Sensor
+from ..models import Irrigation, Reading, Sensor
 from .datos import ETIQUETAS, _utc
 
 TIPOS = ["temperature", "air_humidity", "soil_moisture", "light"]
@@ -91,3 +91,13 @@ def historico_parcela(parcela_id: int, desde: datetime, hasta: datetime) -> tupl
     puntos = [{**{k: v for k, v in p.items() if k != "t"}, "hora": p["t"].astimezone().strftime(formato)}
               for p in agrupar(lecturas, desde, paso)]
     return puntos, resumir(lecturas)
+
+
+def etiquetas_riegos(parcela_id: int, desde: datetime, hasta: datetime) -> list[str]:
+    """Etiqueta del eje X (la del tramo del gráfico) de cada riego del rango, para marcarlo con una línea vertical."""
+    paso = paso_minutos(desde, hasta)
+    formato = "%d/%m" if paso >= 1440 else "%d/%m %H:%M"
+    with Session(engine) as s:
+        q = select(Irrigation.timestamp).where(Irrigation.parcel_id == parcela_id, Irrigation.timestamp >= desde, Irrigation.timestamp <= hasta)
+        tramos = {int((_utc(t) - _utc(desde)).total_seconds() // (paso * 60)) for t in s.exec(q)}
+    return [(_utc(desde) + timedelta(minutes=i * paso)).astimezone().strftime(formato) for i in sorted(tramos)]
