@@ -78,7 +78,7 @@ class Mundo:
             self.suelo[pid] = min(85, max(5, self.suelo[pid] - perdida + sube))
             if self.riego_auto and self.suelo[pid] < 25:
                 self.suelo[pid] += 35
-                print(f"  💧 riego automático en parcela {pid}")
+                print(f"  [riego] automático en parcela {pid}")
 
     def aplicar_riegos(self) -> None:
         """Hace de electroválvula: las órdenes de riego pendientes (botón o automático) suben la humedad del suelo."""
@@ -87,7 +87,7 @@ class Mundo:
                 if r.parcel_id in self.suelo:
                     self.suelo[r.parcel_id] = min(85, self.suelo[r.parcel_id] + PUNTOS_POR_MINUTO * r.minutes)
                     r.applied = True
-                    print(f"  💧 riego {r.source} de {r.minutes} min en parcela {r.parcel_id}")
+                    print(f"  [riego] {r.source} de {r.minutes} min en parcela {r.parcel_id}")
             s.commit()
 
     def valor(self, sensor: Sensor) -> float | None:
