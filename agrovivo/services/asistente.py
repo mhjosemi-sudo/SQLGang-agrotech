@@ -88,6 +88,9 @@ def _responder_una(q: str, parcelas: list[dict], alertas: list[dict], analisis: 
         return "De más seca a más húmeda: " + ", ".join(top) + "." + (f" Necesitan riego: {', '.join(necesitan)}." if necesitan else " Ninguna necesita riego ahora."), orden[:1]
     if "alerta" in q or "problema" in q or "avis" in q or "que hago" in q or "pasa" in w:
         return _alertas(citadas, alertas), citadas or recordadas
+    if "gastad" in q or "consum" in q or "gasto" in w:
+        total = sum(a.get("gastados", 0) for a in analisis)
+        return f"Esta semana el riego ha gastado unos {total:,} L (estimado a caudal fijo por m²).".replace(",", "."), recordadas
     if "ahorr" in q:
         total = sum(a["litros"] for a in analisis)
         return f"Estimo unos {total:,} L de agua ahorrados esta semana frente a un riego fijo diario (más detalle en Riego inteligente).".replace(",", "."), recordadas
