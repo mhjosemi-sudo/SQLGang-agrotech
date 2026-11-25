@@ -24,6 +24,8 @@ python scripts/parcela_real.py              # parcela de aguacate en Motril con 
 ```
 El simulador acelera el tiempo (1 h simulada cada 5 s) con clima al azar: el sol y el calor secan el suelo y la lluvia lo moja. Las parcelas cuyo nombre acaba en «(real)» no las toca; se alimentan de datos reales.
 
+Cada parcela nueva usa los umbrales de su cultivo (`services/cultivos.py`: aguacate, chirimoya, tomate). El riego automático espera si Open-Meteo prevé ≥5 mm de lluvia, y la página Riego inteligente cuenta litros gastados y ahorrados.
+
 Extras: `/mapa` dibuja parcelas sobre el mapa (puntos o rectángulo), `/asistente` contesta preguntas sobre los datos, `/inteligencia` suma anomalías y agua ahorrada, la web es instalable (PWA), `Dockerfile` para desplegar y `firmware/esp32/` + `docs/hardware.md` para un sensor real.
 
 Usuarios de demostración: `agricultor` / `agro1234` y `tecnico` / `tec1234` (solo datos de prueba).

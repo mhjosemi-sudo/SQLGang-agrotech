@@ -20,6 +20,7 @@ from sqlmodel import Session, select  # noqa: E402
 
 from agrovivo.db import TIPOS, engine, init_db  # noqa: E402
 from agrovivo.models import Parcel, ParcelShape, Sensor  # noqa: E402
+from agrovivo.services.cultivos import umbral  # noqa: E402
 
 NOMBRE, CULTIVO, LAT, LON = "Finca real Motril (real)", "Aguacate", 36.7330, -3.5450
 LUX_POR_WM2 = 120  # radiación solar -> luz, conversión habitual
@@ -49,6 +50,7 @@ def sensores_de_la_finca() -> list[Sensor]:
             d = 0.0006  # ~65 m: contorno aproximado de 1 ha para dibujarla en /mapa
             s.add(ParcelShape(parcel_id=p.id, points=json.dumps([[LAT - d, LON - d], [LAT - d, LON + d], [LAT + d, LON + d], [LAT + d, LON - d]])))
             for tipo, (unidad, mn, mx) in TIPOS.items():
+                mn, mx = umbral(CULTIVO, tipo, (mn, mx))
                 s.add(Sensor(parcel_id=p.id, type=tipo, unit=unidad, min_value=mn, max_value=mx, api_key=secrets.token_urlsafe(12)))
             s.commit()
         return list(s.exec(select(Sensor).where(Sensor.parcel_id == p.id)))

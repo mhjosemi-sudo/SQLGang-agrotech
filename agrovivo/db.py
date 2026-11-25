@@ -6,6 +6,7 @@ import secrets
 from sqlmodel import Session, SQLModel, create_engine, select
 
 from .models import Parcel, Sensor, User
+from .services.cultivos import umbral
 
 DB_URL = os.getenv("AGROVIVO_DB", "sqlite:///agrovivo.db")
 engine = create_engine(DB_URL, connect_args={"check_same_thread": False} if DB_URL.startswith("sqlite") else {})  # AGROVIVO_DB admite PostgreSQL
@@ -50,5 +51,6 @@ def init_db() -> None:
             s.add(p)
             s.flush()
             for tipo, (unidad, mn, mx) in TIPOS.items():
+                mn, mx = umbral(cultivo, tipo, (mn, mx))
                 s.add(Sensor(parcel_id=p.id, type=tipo, unit=unidad, min_value=mn, max_value=mx, api_key=secrets.token_urlsafe(12)))
         s.commit()

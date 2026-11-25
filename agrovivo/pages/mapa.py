@@ -10,6 +10,7 @@ from ..components.estilo import COLORES, COLORES_MAPA
 from ..components.layout import AjustesState, pagina
 from ..db import TIPOS, engine
 from ..models import Parcel, ParcelShape, Sensor
+from ..services.cultivos import umbral
 from ..state.datos import resumen_parcelas
 
 JS = """
@@ -137,6 +138,7 @@ class MapaState(rx.State):
             s.flush()
             s.add(ParcelShape(parcel_id=p.id, points=json.dumps(pts)))
             for tipo, (unidad, mn, mx) in TIPOS.items():
+                mn, mx = umbral(self.cultivo, tipo, (mn, mx))
                 s.add(Sensor(parcel_id=p.id, type=tipo, unit=unidad, min_value=mn, max_value=mx, api_key=secrets.token_urlsafe(12)))
             s.commit()
         self.nombre, self.cultivo = "", ""
