@@ -7,7 +7,7 @@ from .estilo import TEMA, estilo_global, etiqueta_sql, marca
 from ..models import Alert, Parcel
 
 ENLACES = [("Panel", "/", "layout-dashboard"), ("Histórico", "/historico", "chart-line"), ("Parcelas", "/parcelas", "sprout"), ("Dibujar parcela", "/mapa", "map-pin"),
-           ("Alertas", "/alertas", "bell"), ("Riego inteligente", "/inteligencia", "droplets"), ("Ajustes", "/ajustes", "settings")]
+           ("Alertas", "/alertas", "bell"), ("Riego inteligente", "/inteligencia", "droplets"), ("Asistente", "/asistente", "message-circle"), ("Ajustes", "/ajustes", "settings")]
 TODAS = "Todas las parcelas"
 
 
