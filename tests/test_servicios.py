@@ -57,3 +57,13 @@ def test_alerta_abierta_no_se_repite_pero_si_empeora():
         assert c and severidad(c.message) == "critica"
         s.commit()
         assert evaluar(s, x, 19) is None
+
+def test_telegram_no_bloquea_ni_falla_sin_configurar(monkeypatch):
+    from agrovivo.services import telegram
+    monkeypatch.delenv("TELEGRAM_TOKEN", raising=False)
+    assert telegram.avisar("x") is False
+    monkeypatch.setenv("TELEGRAM_TOKEN", "t")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "c")
+    enviados = []
+    monkeypatch.setattr(telegram, "_enviar", lambda *a: enviados.append(a))
+    assert telegram.avisar("hola") is True  # vuelve enseguida; el envío va en un hilo
