@@ -71,3 +71,7 @@ def test_agua_ahorrada():
 def test_parcela_desconocida_y_vacia():
     assert "Las que tengo" in responder("¿cómo va el maíz?", PARCELAS, [])[0]
     assert "Puedo contestar" in responder("  ", PARCELAS, [])[0]
+
+
+def test_agua_gastada():
+    assert "600 L" in responder("¿cuánta agua he gastado?", PARCELAS, [], [{"gastados": 400}, {"gastados": 200}])[0]

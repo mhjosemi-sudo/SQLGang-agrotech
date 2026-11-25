@@ -6,9 +6,12 @@ import secrets
 import reflex as rx
 from sqlmodel import Session, select
 
+from ..components.estilo import COLORES, COLORES_MAPA
 from ..components.layout import AjustesState, pagina
 from ..db import TIPOS, engine
 from ..models import Parcel, ParcelShape, Sensor
+from ..services.cultivos import umbral
+from ..state.datos import resumen_parcelas
 
 JS = """
 (function () {
@@ -33,15 +36,15 @@ JS = """
     }
     function pintarForma() {
       forma.clearLayers();
-      if (window.__pts.length > 2) L.polygon(window.__pts, {color: '#22c55e', fillOpacity: .35}).addTo(forma);
-      else if (window.__pts.length > 1) L.polyline(window.__pts, {color: '#22c55e'}).addTo(forma);
+      if (window.__pts.length > 2) L.polygon(window.__pts, {color: '__AZUL__', fillOpacity: .35}).addTo(forma);
+      else if (window.__pts.length > 1) L.polyline(window.__pts, {color: '__AZUL__'}).addTo(forma);
       info();
     }
     function pintar() {  // puntos arrastrables; clic derecho o doble clic sobre un punto lo borra
       marcas.clearLayers(); pintarForma();
       window.__pts.forEach(function (q, i) {
         var mk = L.marker(q, {draggable: true, icon: L.divIcon({className: '', iconSize: [16, 16], iconAnchor: [8, 8],
-          html: '<div style="width:16px;height:16px;border-radius:50%;background:#22c55e;border:2px solid #fff;box-shadow:0 0 3px #000"></div>'})}).addTo(marcas);
+          html: '<div style="width:16px;height:16px;border-radius:50%;background:__AZUL__;border:2px solid __PAPEL__;box-shadow:0 0 3px __TINTA__"></div>'})}).addTo(marcas);
         mk.on('drag', function (e) { window.__pts[i] = [+e.latlng.lat.toFixed(6), +e.latlng.lng.toFixed(6)]; pintarForma(); });
         var borrar = function () { window.__pts.splice(i, 1); pintar(); };
         mk.on('contextmenu', borrar); mk.on('dblclick', borrar);
@@ -67,7 +70,7 @@ JS = """
     };
     window.agroFormas = function (fs) {
       guardadas.clearLayers();
-      fs.forEach(function (f) { L.polygon(f.pts, {color: '#f59e0b', fillOpacity: .2, interactive: false}).bindTooltip(f.name, {permanent: true, direction: 'center'}).addTo(guardadas); });
+      fs.forEach(function (f) { L.polygon(f.pts, {color: f.color, fillColor: f.color, weight: 2, fillOpacity: .35, interactive: false}).bindTooltip(f.name, {permanent: true, direction: 'center'}).addTo(guardadas); });
       if (fs.length) m.fitBounds(L.featureGroup(fs.map(function (f) { return L.polygon(f.pts); })).getBounds().pad(.3));
     };
     pintar();
@@ -103,9 +106,16 @@ class MapaState(rx.State):
     @rx.event
     def cargar(self):
         with Session(engine) as s:
-            formas = [{"name": p.name, "pts": json.loads(f.points)} for f in s.exec(select(ParcelShape))
-                      if (p := s.get(Parcel, f.parcel_id))]
-        return [rx.call_script(JS), rx.call_script(f"setTimeout(function(){{window.agroFormasCola({json.dumps(formas)})}}, 800)")]
+            estados = {f["id"]: f for f in resumen_parcelas()}
+            formas = []
+            for f in s.exec(select(ParcelShape)):
+                p = s.get(Parcel, f.parcel_id)
+                if not p:
+                    continue
+                suelo = next((x for x in estados.get(p.id, {"sensores": []})["sensores"] if x["tipo"] == "soil_moisture"), None)
+                formas.append({"name": f"{p.name} · suelo {suelo['valor']}" if suelo else p.name, "pts": json.loads(f.points),
+                               "color": COLORES_MAPA[suelo["estado"] if suelo else "sin_datos"]})
+        return [rx.call_script(JS.replace("__AZUL__", COLORES["azul"]).replace("__PAPEL__", COLORES["papel"]).replace("__TINTA__", COLORES["tinta"])), rx.call_script(f"setTimeout(function(){{window.agroFormasCola({json.dumps(formas)})}}, 800)")]
 
     @rx.event
     def pedir_puntos(self):
@@ -128,6 +138,7 @@ class MapaState(rx.State):
             s.flush()
             s.add(ParcelShape(parcel_id=p.id, points=json.dumps(pts)))
             for tipo, (unidad, mn, mx) in TIPOS.items():
+                mn, mx = umbral(self.cultivo, tipo, (mn, mx))
                 s.add(Sensor(parcel_id=p.id, type=tipo, unit=unidad, min_value=mn, max_value=mx, api_key=secrets.token_urlsafe(12)))
             s.commit()
         self.nombre, self.cultivo = "", ""

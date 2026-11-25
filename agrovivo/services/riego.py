@@ -21,6 +21,12 @@ def lluvia_24h(lat: float, lon: float) -> float | None:
     return mm
 
 
+def lluvia_guardada(lat: float, lon: float) -> float | None:
+    """La última previsión que ya tenemos (sin llamar a internet): sirve para decidir rápido al recibir una lectura."""
+    hallada = _cache.get((round(lat, 2), round(lon, 2)))
+    return hallada[1] if hallada else None
+
+
 def recomendar(soil_moisture: float | None, temperature: float | None, lluvia_mm: float | None = None) -> dict:
     """Devuelve {"regar": bool, "minutos": int, "motivo": str} a partir de la última lectura."""
     if soil_moisture is None:

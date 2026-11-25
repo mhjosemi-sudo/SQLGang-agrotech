@@ -6,7 +6,8 @@ from datetime import datetime, timedelta, timezone
 from sqlmodel import Session, col, select
 
 from ..db import engine
-from ..models import Parcel, Reading, Sensor
+from .riego_accion import litros
+from ..models import Irrigation, Parcel, Reading, Sensor
 
 LITROS_M2_RIEGO_FIJO = 4.0  # lo que gastaría un riego programado fijo por día
 SUELO_OK = 40.0  # con el suelo así de húmedo no hace falta regar
@@ -46,5 +47,6 @@ def resumen_analisis(dias: int = 7) -> list[dict]:
                     for r in rs:
                         por_dia[r.timestamp.date()].append(r.value)
             medias = [sum(v) / len(v) for v in por_dia.values()]
-            filas.append({"name": p.name, "anomalias": raras, "dias": len(medias), "litros": agua_ahorrada(medias, p.area_m2)})
+            filas.append({"name": p.name, "anomalias": raras, "dias": len(medias), "litros": agua_ahorrada(medias, p.area_m2),
+                          "gastados": sum(litros(i.minutes, p.area_m2) for i in s.exec(select(Irrigation).where(Irrigation.parcel_id == p.id, Irrigation.timestamp >= desde)))})
     return filas
