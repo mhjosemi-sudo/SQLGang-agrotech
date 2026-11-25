@@ -1,16 +1,14 @@
 """Dibujar una parcela sobre el mapa (parte C/D): clic en cada esquina y la figura se forma sola."""
 import json
 import math
-import secrets
 
 import reflex as rx
 from sqlmodel import Session, select
 
 from ..components.estilo import COLORES, COLORES_MAPA
 from ..components.layout import AjustesState, pagina
-from ..db import TIPOS, engine
-from ..models import Parcel, ParcelShape, Sensor
-from ..services.cultivos import umbral
+from ..db import engine, sensores_nuevos
+from ..models import Parcel, ParcelShape
 from ..state.datos import resumen_parcelas
 
 JS = """
@@ -137,9 +135,7 @@ class MapaState(rx.State):
             s.add(p)
             s.flush()
             s.add(ParcelShape(parcel_id=p.id, points=json.dumps(pts)))
-            for tipo, (unidad, mn, mx) in TIPOS.items():
-                mn, mx = umbral(self.cultivo, tipo, (mn, mx))
-                s.add(Sensor(parcel_id=p.id, type=tipo, unit=unidad, min_value=mn, max_value=mx, api_key=secrets.token_urlsafe(12)))
+            s.add_all(sensores_nuevos(p.id, self.cultivo))
             s.commit()
         self.nombre, self.cultivo = "", ""
         return [AjustesState.cargar, rx.call_script("window.agroLimpiar()"), MapaState.cargar,
