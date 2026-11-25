@@ -9,7 +9,7 @@ from ..components.layout import pagina
 from ..db import engine
 from ..models import Parcel
 from ..state.datos import ETIQUETAS
-from ..state.historico import RANGOS, TIPOS, ResumenTipo, a_csv, historico_parcela, intervalo
+from ..state.historico import RANGOS, TIPOS, ResumenTipo, a_csv, etiquetas_riegos, historico_parcela, intervalo
 
 COLOR_TIPO = {"temperature": COLORES_SENSOR["temperatura"], "air_humidity": COLORES_SENSOR["humedad_ambiente"],
               "soil_moisture": COLORES_SENSOR["humedad_suelo"], "light": COLORES_SENSOR["luminosidad"]}
@@ -26,6 +26,7 @@ class HistoricoState(rx.State):
     tipos: list[str] = ["temperature", "soil_moisture"]
     puntos: list[dict] = []
     resumen: list[ResumenTipo] = []
+    riegos: list[str] = []  # tramos del gráfico en los que se regó
     error: str = ""
     cargado: bool = False
 
@@ -75,7 +76,7 @@ class HistoricoState(rx.State):
         return rx.download(data=a_csv(self.puntos, self.tipos), filename=f"historico-{nombre}.csv")
 
     def _actualizar(self):
-        self.puntos, self.resumen, self.error = [], [], ""
+        self.puntos, self.resumen, self.riegos, self.error = [], [], [], ""
         if self.parcela not in self.parcelas:
             return
         rango = intervalo(self.rango, self.desde_txt, self.hasta_txt, datetime.now(timezone.utc))
@@ -83,6 +84,7 @@ class HistoricoState(rx.State):
             self.error = rango
             return
         self.puntos, self.resumen = historico_parcela(self.parcelas[self.parcela], *rango)
+        self.riegos = etiquetas_riegos(self.parcelas[self.parcela], *rango)
 
 
 def _chip(tipo: str) -> rx.Component:
@@ -115,6 +117,7 @@ def _grafico() -> rx.Component:
             # la luz va en su propio eje (llega a 80 000 lx y aplastaría las demás líneas)
             rx.recharts.y_axis(y_axis_id="luz", orientation="right", stroke=COLOR_TIPO["light"],
                                width=48, tick={"fontSize": 11}, hide=~HistoricoState.tipos.contains("light")),
+            rx.foreach(HistoricoState.riegos, lambda x: rx.recharts.reference_line(x=x, y_axis_id="izq", stroke=COLORES["azul"], stroke_dasharray="4 3", label="Riego")),
             rx.recharts.graphing_tooltip(),  # la leyenda son los botones de colores de arriba
             data=HistoricoState.puntos,
             margin={"top": 8, "right": 4, "left": 0, "bottom": 0},

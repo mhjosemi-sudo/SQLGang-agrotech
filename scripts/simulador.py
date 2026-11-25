@@ -131,8 +131,11 @@ def main() -> None:
         mundo.avanzar(a.intervalo * a.aceleracion / 3600)
         mundo.aplicar_riegos()
         t = datetime.now(timezone.utc)  # la lectura se guarda con la hora real; lo acelerado son los valores
-        for x in sensores:
-            enviar(a.url, x, mundo.valor(x), t)
+        try:
+            for x in sensores:
+                enviar(a.url, x, mundo.valor(x), t)
+        except requests.RequestException as e:  # la API se está reiniciando: se reintenta en el siguiente ciclo
+            print("Aviso:", e)
         print(f"{mundo.t:%d %H:%Mh} {mundo.clima:8} {mundo.temp:4.1f}ºC  suelo " + " ".join(f"{v:.0f}%" for v in mundo.suelo.values()))
         time.sleep(a.intervalo)
 
