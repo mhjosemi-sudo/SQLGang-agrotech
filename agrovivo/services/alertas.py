@@ -1,12 +1,9 @@
 """Alertas por umbral (parte C). Se llama desde la API al recibir cada lectura."""
-from datetime import timedelta
-
 from sqlmodel import Session, col, select
 
-from ..models import Alert, Sensor, ahora
+from ..models import Alert, Sensor
 
 MARGEN_CRITICA = 0.2  # más de un 20 % fuera del umbral (sobre su valor) = crítica
-REPETICION = timedelta(minutes=30)  # no se repite la misma alerta abierta antes de este tiempo
 
 
 def severidad(mensaje: str) -> str:
@@ -27,14 +24,18 @@ def _mensaje(sensor: Sensor, value: float) -> str | None:
 
 
 def evaluar(s: Session, sensor: Sensor, value: float) -> Alert | None:
-    """Crea y devuelve una Alert si value sale de [min_value, max_value]; None si está bien o ya hay una igual abierta."""
+    """Crea y devuelve una Alert si value sale de [min_value, max_value].
+
+    None si está bien o si ya hay una abierta del mismo sentido (bajo/alto) hasta que se resuelva;
+    solo se vuelve a avisar si pasa de aviso a crítica.
+    """
     msg = _mensaje(sensor, value)
     if msg is None:
         return None
-    desde = ahora() - REPETICION
+    lado = " bajo:" if " bajo:" in msg else " alto:"
     previa = s.exec(select(Alert).where(Alert.sensor_id == sensor.id, Alert.resolved == False,  # noqa: E712
-                                        col(Alert.timestamp) > desde, col(Alert.message).contains(" bajo:" if " bajo:" in msg else " alto:"))).first()
-    if previa:
+                                        col(Alert.message).contains(lado))).all()
+    if previa and not (severidad(msg) == "critica" and all(severidad(a.message) != "critica" for a in previa)):
         return None
     a = Alert(sensor_id=sensor.id, value=value, message=msg)
     s.add(a)
