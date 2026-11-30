@@ -58,7 +58,7 @@ def _menu() -> rx.Component:
 def pagina(*contenido: rx.Component) -> rx.Component:
     return rx.theme(
         estilo_global(),
-        tic(AjustesState.cargar, 10000, "menu"),  # parcelas nuevas y contador de alertas en vivo
+        tic(AjustesState.cargar, 30000, "menu"),  # parcelas nuevas y contador de alertas en vivo
         rx.box(
             # Escritorio: barra lateral fija
             rx.box(_menu(), display=["none", "none", "block"], position="fixed", top="0", left="0", bottom="0", width="250px",

@@ -31,7 +31,7 @@ class PanelState(rx.State):
 
     @rx.event(background=True)
     async def refrescar(self):
-        """Un refresco; lo llama el reloj de la página cada 5 s. Si hay otro empezado hace menos de 10 s, se salta (el candado caduca solo)."""
+        """Un refresco; lo llama el reloj de la página cada 15 s. Si hay otro empezado hace menos de 10 s, se salta (el candado caduca solo)."""
         async with self:
             if time.monotonic() - self._ultimo < 10:
                 return
@@ -112,7 +112,7 @@ def bloque_parcela(p) -> rx.Component:
 @rx.page(route="/", title="Agrovivo | Panel", on_load=PanelState.cargar)
 def dashboard() -> rx.Component:
     return pagina(
-        tic(PanelState.refrescar, 5000, "panel"),
+        tic(PanelState.refrescar, 15000, "panel"),
         titulo_seccion("Panel en tiempo real", "panel · se actualiza cada 5 s"),
         rx.cond(
             PanelState.cargado,

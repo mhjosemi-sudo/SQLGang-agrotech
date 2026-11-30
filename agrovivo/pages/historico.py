@@ -182,7 +182,7 @@ def _vacio(texto) -> rx.Component:
 @rx.page(route="/historico", title="Agrovivo | Histórico", on_load=HistoricoState.cargar)
 def historico() -> rx.Component:
     return pagina(
-        tic(HistoricoState.refrescar, 15000, "historico"),
+        tic(HistoricoState.refrescar, 30000, "historico"),
         titulo_seccion("Histórico", "historico · varios sensores en el mismo gráfico"),
         rx.cond(
             ~HistoricoState.cargado,

@@ -72,7 +72,7 @@ def tarjeta_analisis(a) -> rx.Component:
 @rx.page(route="/inteligencia", title="Agrovivo | Riego inteligente", on_load=RiegoState.cargar)
 def inteligencia() -> rx.Component:
     return pagina(
-        tic(RiegoState.cargar, 10000, "riego"),
+        tic(RiegoState.cargar, 30000, "riego"),
         rx.hstack(rx.heading("Riego inteligente", size="6"), rx.spacer(),
                   rx.button(rx.icon("download", size=16), "Exportar CSV", variant="soft", on_click=RiegoState.exportar), width="100%", align="center"),
         rx.text("Combina la humedad del suelo, el calor y la previsión de lluvia de las próximas 24 h (Open-Meteo).", size="2", color="var(--gray-10)"),
