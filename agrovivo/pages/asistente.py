@@ -9,10 +9,15 @@ from ..services.alertas_asistente import alertas_con_ayuda
 from ..services.analisis import resumen_analisis
 from ..services.asistente import AYUDA, responder
 from ..services.riego_accion import regar
+from ..state.sesion import SesionState, puede_editar
 from ..state.datos import resumen_parcelas
 
 SUGERENCIAS = ["¿Qué es lo más urgente?", "¿Qué parcela necesita agua?", "¿Qué hago con las alertas?", "¿Cuánta agua he ahorrado?", "Ayuda"]
 SALUDO = "Hola, soy el asistente de Agrovivo. " + AYUDA
+
+
+def _sin_riego(parcela_id: int, minutos: int):
+    raise PermissionError("modo consulta")
 
 
 class Mensaje(TypedDict):
@@ -29,19 +34,27 @@ class AsistenteState(rx.State):
     def set_pregunta(self, v: str):
         self.pregunta = v
 
-    def _contestar(self, texto: str):
-        respuesta, self.recordadas = responder(texto, resumen_parcelas(), alertas_con_ayuda(), resumen_analisis(), self.recordadas, regar)
+    def _contestar(self, texto: str, puede_regar: bool):
+        try:
+            respuesta, self.recordadas = responder(texto, resumen_parcelas(), alertas_con_ayuda(), resumen_analisis(), self.recordadas,
+                                                   regar if puede_regar else _sin_riego)
+        except PermissionError:
+            respuesta = "Estás en modo consulta: el riego solo lo puede poner el agricultor."
         self.chat = self.chat + [{"quien": "tu", "texto": texto.strip()}, {"quien": "asistente", "texto": respuesta}]
 
+    async def _puede_regar(self) -> bool:
+        sesion = await self.get_state(SesionState)
+        return sesion._leer() and puede_editar(sesion.rol)
+
     @rx.event
-    def preguntar(self):
+    async def preguntar(self):
         if self.pregunta.strip():
-            self._contestar(self.pregunta)
+            self._contestar(self.pregunta, await self._puede_regar())
             self.pregunta = ""
 
     @rx.event
-    def sugerencia(self, texto: str):
-        self._contestar(texto)
+    async def sugerencia(self, texto: str):
+        self._contestar(texto, await self._puede_regar())
 
     @rx.event
     def limpiar(self):

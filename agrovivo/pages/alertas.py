@@ -12,6 +12,7 @@ from ..models import Alert, Parcel, Sensor
 from ..services.alertas import severidad
 from ..services.ayuda_alertas import explicar
 from ..services.riego_accion import regar
+from ..state.sesion import SesionState, sin_permiso
 from ..state.datos import _utc, hace_texto
 
 MINUTOS_RIEGO = 20
@@ -76,13 +77,17 @@ class AlertasState(rx.State):
         self._recargar()
 
     @rx.event
-    def resolver(self, alerta_id: int):
+    async def resolver(self, alerta_id: int):
+        if aviso := await sin_permiso(self):
+            return aviso
         self._resolver(alerta_id)
         self._recargar()
         return [AjustesState.cargar, rx.toast.success("Alerta marcada como resuelta")]
 
     @rx.event
-    def regar_y_resolver(self, alerta_id: int, parcela_id: int):
+    async def regar_y_resolver(self, alerta_id: int, parcela_id: int):
+        if aviso := await sin_permiso(self):
+            return aviso
         regar(parcela_id, MINUTOS_RIEGO)
         self._resolver(alerta_id)
         self._recargar()

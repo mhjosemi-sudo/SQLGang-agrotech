@@ -25,6 +25,14 @@ def puede_editar(role: str) -> bool:
     return role in ROLES_QUE_EDITAN
 
 
+async def sin_permiso(estado: rx.State):
+    """None si quien usa la web puede editar; si no, el aviso de error. Se comprueba en el servidor, no solo ocultando botones."""
+    sesion = await estado.get_state(SesionState)
+    if sesion._leer() and puede_editar(sesion.rol):
+        return None
+    return rx.toast.error("Modo consulta: solo el agricultor puede hacer cambios")
+
+
 class SesionState(rx.State):
     token: str = rx.LocalStorage("", name="agro_token")  # firmado: si el navegador lo toca, deja de valer
     usuario: str = ""
