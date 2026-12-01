@@ -1,7 +1,7 @@
 """Alertas por umbral (parte C). Se llama desde la API al recibir cada lectura."""
 from sqlmodel import Session, col, select
 
-from ..models import Alert, Sensor
+from ..models import Alert, Parcel, Sensor
 
 MARGEN_CRITICA = 0.2  # más de un 20 % fuera del umbral (sobre su valor) = crítica
 MARGEN_PREVIO = 0.1  # dentro del umbral pero a menos del 10 % del rango: aviso previo (lo mismo que pinta el panel)
@@ -48,5 +48,6 @@ def evaluar(s: Session, sensor: Sensor, value: float) -> Alert | None:
     a = Alert(sensor_id=sensor.id, value=value, message=msg)
     s.add(a)
     from .telegram import avisar
-    avisar(msg)
+    parcela = s.get(Parcel, sensor.parcel_id)
+    avisar(f"{parcela.name if parcela else 'Parcela ' + str(sensor.parcel_id)}: {msg}")  # en el móvil hay que saber de qué parcela es
     return a

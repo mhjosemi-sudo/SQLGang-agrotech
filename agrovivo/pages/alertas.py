@@ -85,13 +85,13 @@ class AlertasState(rx.State):
         return [AjustesState.cargar, rx.toast.success("Alerta marcada como resuelta")]
 
     @rx.event
-    async def regar_y_resolver(self, alerta_id: int, parcela_id: int):
+    async def regar_y_resolver(self, alerta_id: int, parcela_id: int, nombre: str):
         if aviso := await sin_permiso(self):
             return aviso
         regar(parcela_id, MINUTOS_RIEGO)
         self._resolver(alerta_id)
         self._recargar()
-        return [AjustesState.cargar, rx.toast.success(f"Riego de {MINUTOS_RIEGO} min en marcha")]
+        return [AjustesState.cargar, rx.toast.success(f"Riego de {MINUTOS_RIEGO} min en marcha en {nombre}")]
 
 
 def _paso(texto, manual) -> rx.Component:
@@ -122,11 +122,15 @@ def _explicacion(a) -> rx.Component:
 def fila(a) -> rx.Component:
     return rx.card(
         rx.vstack(
+            rx.hstack(  # primero de dónde sale la alerta, para no tener que buscarlo
+                rx.badge(rx.icon("map-pin", size=14), "Parcela: ", a["parcela"], color_scheme="green", variant="soft", size="2"),
+                rx.spacer(),
+                rx.text(a["hace"], size="1", color="var(--gray-10)"),
+                width="100%", align="center", wrap="wrap",
+            ),
             rx.hstack(
                 rx.badge(rx.cond(a["critica"], "Urgente", "Atención"), color_scheme=rx.cond(a["critica"], "red", "amber"), variant="solid"),
                 rx.text(a["titulo"], weight="bold", size="3"),
-                rx.spacer(),
-                rx.text(a["parcela"], " · ", a["hace"], size="1", color="var(--gray-10)"),
                 width="100%", align="center", wrap="wrap",
             ),
             rx.text(a["resumen"], size="2", color="var(--gray-11)"),
@@ -137,7 +141,7 @@ def fila(a) -> rx.Component:
                 rx.hstack(
                     _explicacion(a),
                     rx.cond(a["puede_regar"], rx.button(rx.icon("droplets", size=14), "Regar ahora", size="1",
-                                                        on_click=AlertasState.regar_y_resolver(a["id"], a["parcel_id"]))),
+                                                        on_click=AlertasState.regar_y_resolver(a["id"], a["parcel_id"], a["parcela"]))),
                     rx.button(rx.icon("check", size=14), rx.cond(a["tiene_manual"], "Ya lo hice", "Resuelta"), size="1", variant="outline",
                               on_click=AlertasState.resolver(a["id"])),
                     spacing="2", wrap="wrap",
