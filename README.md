@@ -13,10 +13,11 @@ pip install -r requirements.txt
 python -m reflex run          # web en http://localhost:3000 · API en http://localhost:8000/docs
 ```
 
+**Datos de ejemplo fijos:** al arrancar, las 3 parcelas de demo se rellenan con una lectura cada 30 min desde el 10-nov-2026 (`agrovivo/services/datos_ejemplo.py`, semilla fija: los mismos números en todos los ordenadores). Cada día nuevo se suma solo. Para desactivarlo: `AGROVIVO_EJEMPLO=0`.
+
 En otra terminal, para ver datos moviéndose:
 
 ```bash
-python scripts/simulador.py --historico 3   # 3 días de historia (una vez)
 python scripts/simulador.py                 # lecturas en vivo cada 5 s
 python scripts/simulador.py --evento sequia # fuerza alertas (también helada, calor, averia)
 python scripts/simulador.py --riego-auto    # el agricultor simulado riega si el suelo baja del 25 %

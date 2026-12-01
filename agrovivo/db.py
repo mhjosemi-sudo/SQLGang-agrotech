@@ -2,6 +2,7 @@
 import hashlib
 import os
 import secrets
+import sys
 
 from sqlmodel import Session, SQLModel, create_engine, select
 
@@ -48,6 +49,7 @@ def init_db() -> None:
             ix.create(engine, checkfirst=True)
     with Session(engine) as s:
         if s.exec(select(Parcel)).first():
+            datos_ejemplo_al_dia()
             return
         s.add(User(username="agricultor", password_hash=hash_password("agro1234"), role="agricultor"))
         s.add(User(username="tecnico", password_hash=hash_password("tec1234"), role="tecnico"))
@@ -61,3 +63,12 @@ def init_db() -> None:
             s.flush()
             s.add_all(sensores_nuevos(p.id, cultivo))
         s.commit()
+    datos_ejemplo_al_dia()
+
+
+def datos_ejemplo_al_dia() -> None:
+    """Lecturas fijas de ejemplo desde el 10-nov (services/datos_ejemplo.py). En los tests no, para no llenar su BBDD."""
+    if "pytest" in sys.modules or os.getenv("AGROVIVO_EJEMPLO", "1") == "0":
+        return
+    from .services.datos_ejemplo import al_dia
+    al_dia(engine)

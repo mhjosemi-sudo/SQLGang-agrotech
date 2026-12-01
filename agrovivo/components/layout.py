@@ -2,7 +2,7 @@
 import reflex as rx
 from sqlmodel import Session, func, select
 
-from ..db import engine
+from ..db import datos_ejemplo_al_dia, engine
 from .vivo import tic
 from .estilo import TEMA, estilo_global, etiqueta_sql, marca
 from ..models import Alert, Parcel
@@ -21,6 +21,7 @@ class AjustesState(rx.State):
 
     @rx.event
     def cargar(self):
+        datos_ejemplo_al_dia()  # cada media hora suma las lecturas de ejemplo nuevas (si no toca, no hace nada)
         with Session(engine) as s:
             self.opciones = [TODAS] + [p.name for p in s.exec(select(Parcel))]
             self.n_alertas = s.exec(select(func.count()).select_from(Alert).where(Alert.resolved == False)).one()  # noqa: E712
