@@ -4,6 +4,7 @@ from sqlmodel import Session, col, select
 from ..models import Alert, Sensor
 
 MARGEN_CRITICA = 0.2  # más de un 20 % fuera del umbral (sobre su valor) = crítica
+MARGEN_PREVIO = 0.1  # dentro del umbral pero a menos del 10 % del rango: aviso previo (lo mismo que pinta el panel)
 
 
 def severidad(mensaje: str) -> str:
@@ -17,6 +18,13 @@ def _mensaje(sensor: Sensor, value: float) -> str | None:
     elif sensor.max_value is not None and value > sensor.max_value:
         limite, lado, nombre = sensor.max_value, "alto", "máximo"
         exceso = (value - limite) / (abs(limite) or 1)
+    elif sensor.min_value is not None and sensor.max_value is not None:
+        margen = (sensor.max_value - sensor.min_value) * MARGEN_PREVIO
+        if value < sensor.min_value + margen:
+            return f"Aviso: {sensor.type} bajo: {value}{sensor.unit} (cerca del mínimo {sensor.min_value})"
+        if value > sensor.max_value - margen:
+            return f"Aviso: {sensor.type} alto: {value}{sensor.unit} (cerca del máximo {sensor.max_value})"
+        return None
     else:
         return None
     nivel = "CRÍTICA" if exceso > MARGEN_CRITICA else "Aviso"

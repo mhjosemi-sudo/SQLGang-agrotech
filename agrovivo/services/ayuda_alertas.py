@@ -31,11 +31,15 @@ CATALOGO = {
 
 def explicar(tipo: str, valor: float, minimo: float | None, maximo: float | None, unidad: str = "") -> dict:
     """Todo lo que la persona necesita ver de una alerta."""
-    lado = "bajo" if minimo is not None and valor < minimo else "alto"
+    cerca_min = minimo is not None and maximo is not None and valor - minimo < maximo - valor  # aviso previo dentro del umbral
+    lado = "bajo" if minimo is not None and (valor < minimo or cerca_min) else "alto"
     titulo, que_pasa, pasos, accion = CATALOGO.get((tipo, lado), ("Valor fuera de lo normal", "El sensor midió algo fuera de lo previsto.",
                                                                   [("Revisa el sensor y la parcela.", True)], ""))
     limite = minimo if lado == "bajo" else maximo
     nombre = NOMBRES.get(tipo, tipo)
+    if limite is not None and minimo is not None and maximo is not None and minimo <= valor <= maximo:
+        titulo = f"Cuidado: {titulo[0].lower()}{titulo[1:]} pronto"
+        que_pasa = f"Todavía está dentro del límite, pero muy cerca. {que_pasa}"
     debe = f"debería estar {'por encima' if lado == 'bajo' else 'por debajo'} de {limite:g} {unidad}".strip() if limite is not None else ""
     return {
         "titulo": titulo,
