@@ -22,6 +22,7 @@ from sqlmodel import Session, select  # noqa: E402
 
 from agrovivo.db import engine  # noqa: E402
 from agrovivo.models import Irrigation, Parcel, Sensor  # noqa: E402
+from agrovivo.services.datos_ejemplo import suelo_ahora  # noqa: E402
 from agrovivo.services.riego_accion import PUNTOS_POR_MINUTO  # noqa: E402
 
 
@@ -92,7 +93,10 @@ class Mundo:
 
     def valor(self, sensor: Sensor) -> float | None:
         if sensor.parcel_id not in self.suelo:
-            self.suelo[sensor.parcel_id] = random.uniform(45, 62)
+            with Session(engine) as s:  # las parcelas de demo siguen desde sus datos de ejemplo, sin saltos en la gráfica
+                p = s.get(Parcel, sensor.parcel_id)
+            inicial = suelo_ahora(p.name) if p else None
+            self.suelo[sensor.parcel_id] = inicial if inicial is not None else random.uniform(45, 62)
             self.k[sensor.parcel_id] = random.uniform(0.8, 1.25)  # cada cultivo/suelo pierde agua a su ritmo
         r = random.gauss(0, 1) * self.ruido_k
         if sensor.type == "temperature":
