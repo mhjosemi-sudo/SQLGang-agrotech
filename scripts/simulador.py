@@ -104,6 +104,12 @@ class Mundo:
         return round(max(0.0, 80000 * self.luz * random.uniform(0.9, 1.0)), 0)
 
 
+def cargar_sensores() -> list[Sensor]:
+    """Sensores a simular. Las parcelas "(real)" se alimentan de datos reales (parcela_real.py), no del simulador."""
+    with Session(engine) as s:
+        return list(s.exec(select(Sensor).join(Parcel, Parcel.id == Sensor.parcel_id).where(~Parcel.name.endswith("(real)"))))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", default="http://127.0.0.1:8000")
@@ -115,9 +121,7 @@ def main() -> None:
     ap.add_argument("--aceleracion", type=float, default=720, help="horas simuladas por hora real (por defecto 720)")
     ap.add_argument("--riego-auto", action="store_true", help="el agricultor simulado riega cuando el suelo baja del 25%")
     a = ap.parse_args()
-    with Session(engine) as s:
-        # las parcelas "(real)" se alimentan de datos reales (parcela_real.py), no del simulador
-        sensores = list(s.exec(select(Sensor).join(Parcel, Parcel.id == Sensor.parcel_id).where(~Parcel.name.endswith("(real)"))))
+    sensores = cargar_sensores()
     ahora = datetime.now(timezone.utc)
     for i in range(a.historico * 48, 0, -1):
         t = ahora - timedelta(minutes=30 * i)
@@ -131,6 +135,7 @@ def main() -> None:
         mundo.avanzar(a.intervalo * a.aceleracion / 3600)
         mundo.aplicar_riegos()
         t = datetime.now(timezone.utc)  # la lectura se guarda con la hora real; lo acelerado son los valores
+        sensores = cargar_sensores()  # así las parcelas que se creen mientras corre también reciben datos
         try:
             for x in sensores:
                 enviar(a.url, x, mundo.valor(x), t)

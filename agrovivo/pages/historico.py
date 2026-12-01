@@ -6,6 +6,7 @@ from sqlmodel import Session, select
 
 from ..components.estilo import COLORES, COLORES_SENSOR, consulta, etiqueta_sql, tarjeta, titulo_seccion
 from ..components.layout import pagina
+from ..components.vivo import tic
 from ..db import engine
 from ..models import Parcel
 from ..state.datos import ETIQUETAS
@@ -41,6 +42,12 @@ class HistoricoState(rx.State):
         self.hasta_txt = self.hasta_txt or hoy
         self._actualizar()
         self.cargado = True
+
+    @rx.event
+    def refrescar(self):
+        """Reloj de la página: pone al día el gráfico con las últimas lecturas (no en rangos de fechas elegidas a mano)."""
+        if self.cargado and self.rango != PERSONALIZADO:
+            self._actualizar()
 
     @rx.event
     def elegir_parcela(self, nombre: str):
@@ -175,6 +182,7 @@ def _vacio(texto) -> rx.Component:
 @rx.page(route="/historico", title="Agrovivo | Histórico", on_load=HistoricoState.cargar)
 def historico() -> rx.Component:
     return pagina(
+        tic(HistoricoState.refrescar, 30000, "historico"),
         titulo_seccion("Histórico", "historico · varios sensores en el mismo gráfico"),
         rx.cond(
             ~HistoricoState.cargado,

@@ -6,6 +6,7 @@ import reflex as rx
 from sqlmodel import Session, col, select
 
 from ..components.layout import AjustesState, estado_vacio, pagina
+from ..components.vivo import tic
 from ..db import engine
 from ..models import Alert, Parcel, Sensor
 from ..services.alertas import severidad
@@ -146,6 +147,7 @@ def fila(a) -> rx.Component:
 @rx.page(route="/alertas", title="Agrovivo | Alertas", on_load=AlertasState.cargar)
 def alertas() -> rx.Component:
     return pagina(
+        tic(AlertasState.cargar, 15000, "alertas"),
         rx.heading("Alertas", size="6"),
         rx.text("Cada aviso dice qué pasa y qué hacer. Si se puede arreglar desde aquí, hay un botón; si hay que ir al campo, lo indicamos.", size="2", color="var(--gray-10)"),
         rx.segmented_control.root(

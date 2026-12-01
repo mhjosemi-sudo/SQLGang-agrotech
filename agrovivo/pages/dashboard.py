@@ -1,10 +1,12 @@
 """Panel en tiempo real: una ficha por parcela y una por sensor, que se refrescan solas cada 5 s."""
 import asyncio
+import time
 
 import reflex as rx
 
 from ..components.estilo import barra, consulta, estado, etiqueta_sql, numero, tarjeta, titulo_seccion
 from ..components.layout import pagina
+from ..components.vivo import tic
 from ..services.riego_accion import regar
 from ..state.datos import ParcelaFila, resumen_parcelas
 
@@ -12,7 +14,7 @@ from ..state.datos import ParcelaFila, resumen_parcelas
 class PanelState(rx.State):
     parcelas: list[ParcelaFila] = []
     cargado: bool = False
-    _refrescando: bool = False
+    _ultimo: float = 0.0  # cuándo empezó el último refresco en curso (0 = ninguno)
 
     # resumen_parcelas() consulta la BD y la previsión de lluvia: va en un hilo para no frenar al servidor.
     @rx.event(background=True)
@@ -29,15 +31,16 @@ class PanelState(rx.State):
 
     @rx.event(background=True)
     async def refrescar(self):
-        async with self:  # volver al panel no arranca un segundo bucle
-            if self._refrescando:
+        """Un refresco; lo llama el reloj de la página cada 15 s. Si hay otro empezado hace menos de 10 s, se salta (el candado caduca solo)."""
+        async with self:
+            if time.monotonic() - self._ultimo < 10:
                 return
-            self._refrescando = True
-        while True:
-            await asyncio.sleep(5)
-            datos = await asyncio.to_thread(resumen_parcelas)
-            async with self:
-                self.parcelas = datos
+            self._ultimo = time.monotonic()
+        datos = await asyncio.to_thread(resumen_parcelas)
+        async with self:
+            self.parcelas = datos
+            self.cargado = True
+            self._ultimo = 0.0
 
 
 def _color_barra(e) -> rx.Var:
@@ -106,9 +109,10 @@ def bloque_parcela(p) -> rx.Component:
     )
 
 
-@rx.page(route="/", title="Agrovivo | Panel", on_load=[PanelState.cargar, PanelState.refrescar])
+@rx.page(route="/", title="Agrovivo | Panel", on_load=PanelState.cargar)
 def dashboard() -> rx.Component:
     return pagina(
+        tic(PanelState.refrescar, 15000, "panel"),
         titulo_seccion("Panel en tiempo real", "panel · se actualiza cada 5 s"),
         rx.cond(
             PanelState.cargado,

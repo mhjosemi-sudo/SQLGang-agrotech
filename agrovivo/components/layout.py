@@ -3,6 +3,7 @@ import reflex as rx
 from sqlmodel import Session, func, select
 
 from ..db import engine
+from .vivo import tic
 from .estilo import TEMA, estilo_global, etiqueta_sql, marca
 from ..models import Alert, Parcel
 from ..state.sesion import SesionState
@@ -71,6 +72,7 @@ def pagina(*contenido: rx.Component) -> rx.Component:
         rx.cond(
             SesionState.logueado,
             rx.box(
+                tic(AjustesState.cargar, 30000, "menu"),  # parcelas nuevas y contador de alertas en vivo
                 # Escritorio: barra lateral fija
                 rx.box(_menu(), display=["none", "none", "block"], position="fixed", top="0", left="0", bottom="0", width="250px",
                        padding="1.2em", background="var(--agro-papel)", border_right="var(--agro-borde)"),
