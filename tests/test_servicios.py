@@ -81,6 +81,23 @@ def test_explicacion_del_aviso_previo():
     assert e["titulo"].startswith("Cuidado") and "helada" in e["titulo"]
 
 
+def test_aviso_de_telegram_dice_la_parcela(monkeypatch):
+    from agrovivo.models import Parcel
+    from agrovivo.services import telegram
+    enviados = []
+    monkeypatch.setattr(telegram, "avisar", enviados.append)
+    SQLModel.metadata.create_all(engine)
+    with Session(engine) as s:
+        p = Parcel(name="Higueras Test", crop="Higuera", lat=36.7, lon=-3.5)
+        s.add(p)
+        s.commit()
+        x = Sensor(parcel_id=p.id, type="soil_moisture", unit="%", api_key="kt", min_value=25, max_value=80)
+        s.add(x)
+        s.commit()
+        assert evaluar(s, x, 10)
+        assert enviados and enviados[-1].startswith("Higueras Test: ")
+
+
 def test_telegram_no_bloquea_ni_falla_sin_configurar(monkeypatch):
     from agrovivo.services import telegram
     monkeypatch.delenv("TELEGRAM_TOKEN", raising=False)
@@ -90,3 +107,17 @@ def test_telegram_no_bloquea_ni_falla_sin_configurar(monkeypatch):
     enviados = []
     monkeypatch.setattr(telegram, "_enviar", lambda *a: enviados.append(a))
     assert telegram.avisar("hola") is True  # vuelve enseguida; el envío va en un hilo
+
+
+def test_cargar_env_lee_claves_sin_pisar_el_sistema(tmp_path, monkeypatch):
+    import agrovivo
+    env = tmp_path / ".env"
+    env.write_text("# comentario\nPRUEBA_A=uno\nPRUEBA_B=\"dos\"\nPRUEBA_C=\nPRUEBA_D=sistema_no\n", encoding="utf-8")
+    monkeypatch.setenv("PRUEBA_D", "sistema")
+    for k in ("PRUEBA_A", "PRUEBA_B", "PRUEBA_C"):
+        monkeypatch.delenv(k, raising=False)
+    monkeypatch.delitem(__import__("sys").modules, "pytest")  # simula arrancar la web, no los tests
+    agrovivo.cargar_env(env)
+    import os
+    assert os.environ["PRUEBA_A"] == "uno" and os.environ["PRUEBA_B"] == "dos"
+    assert "PRUEBA_C" not in os.environ and os.environ["PRUEBA_D"] == "sistema"
