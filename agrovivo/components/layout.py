@@ -3,6 +3,7 @@ import reflex as rx
 from sqlmodel import Session, func, select
 
 from ..db import engine
+from .vivo import tic
 from .estilo import TEMA, estilo_global, etiqueta_sql, marca
 from ..models import Alert, Parcel
 
@@ -57,6 +58,7 @@ def _menu() -> rx.Component:
 def pagina(*contenido: rx.Component) -> rx.Component:
     return rx.theme(
         estilo_global(),
+        tic(AjustesState.cargar, 30000, "menu"),  # parcelas nuevas y contador de alertas en vivo
         rx.box(
             # Escritorio: barra lateral fija
             rx.box(_menu(), display=["none", "none", "block"], position="fixed", top="0", left="0", bottom="0", width="250px",
