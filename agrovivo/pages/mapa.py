@@ -8,6 +8,7 @@ from sqlmodel import Session, select
 from ..components.estilo import COLORES, COLORES_MAPA
 from ..components.layout import AjustesState, pagina
 from ..db import engine, sensores_nuevos
+from ..state.sesion import sin_permiso
 from ..models import Parcel, ParcelShape
 from ..state.datos import resumen_parcelas
 
@@ -122,7 +123,9 @@ class MapaState(rx.State):
         return rx.call_script("JSON.stringify(window.__pts || [])", callback=MapaState.guardar)
 
     @rx.event
-    def guardar(self, puntos: str):
+    async def guardar(self, puntos: str):
+        if aviso := await sin_permiso(self):
+            return aviso
         try:
             pts = [[float(a), float(b)] for a, b in json.loads(puntos)]
         except (ValueError, TypeError):

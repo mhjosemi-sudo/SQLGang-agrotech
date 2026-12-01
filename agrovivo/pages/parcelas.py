@@ -6,6 +6,7 @@ from sqlmodel import Session, col, delete, select
 
 from ..components.layout import AjustesState, estado_vacio, pagina
 from ..db import engine, sensores_nuevos
+from ..state.sesion import sin_permiso
 from ..models import Alert, Irrigation, Parcel, ParcelShape, Reading, Sensor
 from ..state.datos import ETIQUETAS
 
@@ -59,11 +60,15 @@ class ParcelasState(rx.State):
         self.area = v
 
     @rx.event
-    def nueva(self):
+    async def nueva(self):
+        if aviso := await sin_permiso(self):
+            return aviso
         self.editando, self.nombre, self.cultivo, self.area, self.error = -1, "", "", "1000", ""
 
     @rx.event
-    def editar(self, parcela_id: int):
+    async def editar(self, parcela_id: int):
+        if aviso := await sin_permiso(self):
+            return aviso
         with Session(engine) as s:
             p = s.get(Parcel, parcela_id)
             self.editando, self.nombre, self.cultivo, self.area, self.error = p.id, p.name, p.crop, str(p.area_m2), ""
@@ -73,7 +78,9 @@ class ParcelasState(rx.State):
         self.editando, self.error = 0, ""
 
     @rx.event
-    def guardar(self):
+    async def guardar(self):
+        if aviso := await sin_permiso(self):
+            return aviso
         try:
             area = float(self.area.replace(",", "."))
         except ValueError:
@@ -96,7 +103,9 @@ class ParcelasState(rx.State):
         return [AjustesState.cargar, rx.toast.success("Parcela guardada")]
 
     @rx.event
-    def borrar(self, parcela_id: int):
+    async def borrar(self, parcela_id: int):
+        if aviso := await sin_permiso(self):
+            return aviso
         with Session(engine) as s:
             ids = [x.id for x in s.exec(select(Sensor).where(Sensor.parcel_id == parcela_id))]
             if ids:
@@ -111,7 +120,9 @@ class ParcelasState(rx.State):
         return [AjustesState.cargar, rx.toast.info("Parcela borrada")]
 
     @rx.event
-    def guardar_umbral(self, datos: dict):
+    async def guardar_umbral(self, datos: dict):
+        if aviso := await sin_permiso(self):
+            return aviso
         sensor_id, minimo, maximo = int(datos["id"]), datos.get("minimo", ""), datos.get("maximo", "")
         try:
             mn = float(minimo.replace(",", ".")) if minimo.strip() else None

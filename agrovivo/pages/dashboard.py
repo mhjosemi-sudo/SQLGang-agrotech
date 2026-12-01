@@ -9,6 +9,7 @@ from ..components.layout import pagina
 from ..components.vivo import tic
 from ..services.riego_accion import regar
 from ..state.datos import ParcelaFila, resumen_parcelas
+from ..state.sesion import SesionState, sin_permiso
 
 
 class PanelState(rx.State):
@@ -25,9 +26,20 @@ class PanelState(rx.State):
             self.cargado = True
 
     @rx.event
-    def regar_ahora(self, parcela_id: int, minutos: int):
+    async def regar_ahora(self, parcela_id: int, minutos: int, nombre: str):
+        if aviso := await sin_permiso(self):
+            return aviso
         regar(parcela_id, minutos)
-        return rx.toast.success(f"Riego de {minutos} min en marcha")
+        return [rx.toast.success(f"Riego de {minutos} min en marcha en {nombre}"), PanelState.ver_riego]
+
+    @rx.event(background=True)
+    async def ver_riego(self):
+        """Tras regar, vuelve a leer a los pocos segundos para que se vea subir la humedad sin esperar al refresco."""
+        for espera in (1, 7):
+            await asyncio.sleep(espera)
+            datos = await asyncio.to_thread(resumen_parcelas)
+            async with self:
+                self.parcelas = datos
 
     @rx.event(background=True)
     async def refrescar(self):
@@ -80,7 +92,12 @@ def ficha_riego(p) -> rx.Component:
             rx.text(p["motivo"], size="1", class_name="agro-unidad"),
             rx.cond(
                 p["minutos"] > 0,
-                rx.button(rx.icon("droplets", size=16), "Regar ahora", on_click=PanelState.regar_ahora(p["id"], p["minutos"]), size="2", width="100%"),
+                rx.cond(
+                    SesionState.es_agricultor,
+                    rx.button(rx.icon("droplets", size=16), "Regar ahora", on_click=PanelState.regar_ahora(p["id"], p["minutos"], p["name"]),
+                              size="2", width="100%"),
+                    rx.text("Modo consulta: el riego lo pone el agricultor", size="1", weight="bold"),
+                ),
                 rx.text("El suelo está bien: no hace falta regar", size="1", weight="bold"),
             ),
             rx.text(p["ultimo_riego"], size="1", class_name="agro-unidad"),

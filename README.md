@@ -1,6 +1,6 @@
 # Agrovivo · SQLGang
 
-**II Reto Agrotech Startup 2026.** Web app responsiva (Python + Reflex) para monitorizar en tiempo real los sensores de una parcela: temperatura, humedad del suelo, humedad del aire y luminosidad. Incluye alertas por umbral y recomendación de riego.
+**II Reto Agrotech Startup 2026.** Web app responsiva (Python + Reflex) para monitorizar en tiempo real los sensores de una parcela: temperatura, humedad del suelo, humedad del aire y luminosidad. Incluye alertas por umbral (con aviso previo cuando un valor se acerca al límite) y recomendación de riego. Entrar como `tecnico` es modo consulta: ve todo pero no riega ni edita.
 
 Licencia: GPL v3 o posterior (ver `LICENSE`).
 

@@ -58,6 +58,29 @@ def test_alerta_abierta_no_se_repite_pero_si_empeora():
         s.commit()
         assert evaluar(s, x, 19) is None
 
+
+def test_aviso_previo_cerca_del_umbral_como_en_el_panel():
+    """Si el panel pinta «aviso» (a menos del 10 % del rango de un umbral), también se crea la alerta."""
+    SQLModel.metadata.create_all(engine)
+    with Session(engine) as s:
+        x = Sensor(parcel_id=1, type="temperature", unit="°C", api_key="kp", min_value=5, max_value=38)
+        s.add(x)
+        s.commit()
+        assert evaluar(s, x, 30) is None  # lejos de los dos umbrales
+        a = evaluar(s, x, 36)  # 38 - 3,3 = 34,7: ya está cerca del máximo
+        assert a and severidad(a.message) == "aviso" and "alto" in a.message and "cerca" in a.message
+        s.commit()
+        assert evaluar(s, x, 37) is None  # sigue abierta: no se duplica
+        b = evaluar(s, x, 6)  # cerca del mínimo: otro sentido
+        assert b and "bajo" in b.message
+
+
+def test_explicacion_del_aviso_previo():
+    from agrovivo.services.ayuda_alertas import explicar
+    e = explicar("temperature", 6, 5, 38, "°C")
+    assert e["titulo"].startswith("Cuidado") and "helada" in e["titulo"]
+
+
 def test_telegram_no_bloquea_ni_falla_sin_configurar(monkeypatch):
     from agrovivo.services import telegram
     monkeypatch.delenv("TELEGRAM_TOKEN", raising=False)
